@@ -1,0 +1,49 @@
+# Sample for the reviewed public source tree. Inactive under docs/.
+name: Public source check
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  public:
+    name: Linux / Rust ${{ matrix.rust }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        rust: ['1.85.0', stable]
+    env:
+      RUSTUP_TOOLCHAIN: ${{ matrix.rust }}
+      CARGO_NET_OFFLINE: 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install and show build tools
+        run: |
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update
+          rustc -Vv
+          cargo -V
+          cc --version
+          c++ --version
+          cmake --version
+          pkg-config --version
+      - name: Format and lint the workspace
+        if: matrix.rust == 'stable'
+        run: |
+          rustup component add rustfmt clippy
+          cargo fmt --all --check
+          cargo clippy --workspace --all-targets --offline --locked -- -D warnings
+      - name: Verify offline Release, SDK and complete bundled streams
+        run: sh tools/check-public.sh --full
+      - name: Verify C and Rust structure layouts
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -fsyntax-only -Icrates/de265-ffi/include tools/public/abi-layout.c
+          cargo test -p de265-ffi --release --locked --offline --lib -- --exact tests::security_limits_layout image::tests::c_layout
+      - name: Check picture order and worker reuse
+        run: cargo test -p de265-core --release --locked --offline --test public_motion

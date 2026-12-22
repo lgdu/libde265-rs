@@ -1,0 +1,15 @@
+[package]
+name = "de265-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+default-run = "de265-inspect"
+
+[[bin]]
+name = "de265-inspect"
+path = "src/main.rs"
+
+[dependencies]
+de265-core = { path = "../de265-core" }

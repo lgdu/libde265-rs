@@ -1,0 +1,39 @@
+libde265 Rust port — 2026-12-15
+Source: https://github.com/strukturag/libde265
+Revision: ba62bf4cfb3242f3bf0a45617ff09e35236e4d82 (v1.1.3)
+Copyright (c) 2013-2014 struktur AG, Dirk Farin <farin@struktur.de>
+
+The C ABI in crates/de265-ffi is a modified Rust port of de265.cc,
+decctx.cc, image.cc, quality.cc and util.cc. The public de265.h and the CMake-generated
+de265-version.h in include/libde265 are unchanged from the pinned v1.1.3
+source and build. See docs/C-API.md for compatibility and build instructions.
+
+The 8-bit filter and prediction paths also credit the authors of
+fallback-deblk.h and fallback-intrapred.cc.
+Copyright (c) 2026 Dirk Farin <dirk.farin@gmail.com>
+
+The x86-64 functions in crates/de265-simd are Rust implementations of the
+same fixed-point operations as the scalar port. They use Rust std::arch
+intrinsics and compiler vectorization. No upstream assembly is linked.
+
+Upstream authors of slice.cc and contextmodel.h also include Min Chen <chenm003@163.com>.
+
+The picture-hash code in crates/de265-core/src/recon/md5.rs adapts md5.cc
+by Alexander Peslyak (Solar Designer), dedicated to the public domain in
+2001 with a fallback permissive license. The original terms are preserved
+in that source file. MD5 is used only for HEVC picture verification.
+
+This project is a modified port. It is free software: you can redistribute it
+and/or modify it under the terms of the GNU Lesser General Public License as
+published by the Free Software Foundation, either version 3 of the License,
+or (at your option) any later version.
+
+It is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY, without even the implied warranty of MERCHANTABILITY or FITNESS FOR
+A PARTICULAR PURPOSE. See COPYING.LESSER and COPYING for the LGPL and GPL
+terms. Sources, scope of modifications and compatibility notes are recorded
+in docs/PROVENANCE.md. The Rust libraries and CLI are independent of the
+test-only C++ reference build.
+
+Both main10.h265 and motion-wpp.h265 are project-generated FFmpeg
+testsrc2 patterns encoded with x265. See docs/PROVENANCE.md.

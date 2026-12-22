@@ -1,0 +1,15 @@
+[package]
+name = "de265-ffi"
+description = "libde265 v1.1.3 C ABI for the Rust decoder"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+name = "de265"
+crate-type = ["cdylib"]
+
+[dependencies]
+de265-core = { path = "../de265-core" }

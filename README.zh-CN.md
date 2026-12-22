@@ -1,0 +1,72 @@
+# libde265-rust
+
+Rust 实现的 HEVC 解码器，直接移植自 [libde265 v1.1.3](https://github.com/strukturag/libde265/tree/ba62bf4cfb3242f3bf0a45617ff09e35236e4d82)。主要用于通过未修改的 libheif 解码 HEIC/HIF 照片，也可解码 HEVC 视频。项目独立维护。
+
+[English](README.md) · [命令行和 Rust 示例](docs/USAGE.md) · [C 接口](docs/C-API.md) · [安装与回退](docs/RELEASE.md) · [贡献指南](CONTRIBUTING.md)
+
+**当前为开发预览，尚未正式发布。** 目标平台是 Linux glibc x86-64 和小端 ARM64。共享库使用 `libde265.so.0`，提供原版的 56 个公开 C 函数。C 端报告兼容版本 `1.1.3`，Rust 工作区版本为 `0.1.0-rc.1`。核对构建时请记录 Git 提交号。
+
+## 性能
+
+**历史照片基准 · Rust `86302fb` 对比上游 libde265 v1.1.3。** 两种路径使用同一组手机、平板和相机拍摄的 21 张 HEIC/HIF 主图。每张照片交错测量六轮，以上游耗时中位数除以 Rust 耗时中位数，再对 21 张照片的加速比取等权几何平均。结果仅对应 `86302fb`，测量早于 `5d0fc6a` 的修复。
+
+| 测量范围 | ARM64 | x86-64 |
+| --- | ---: | ---: |
+| 单线程纯 HEVC 解码，直接提交完整 NAL，0 个工作线程 | **3.150×** | **2.234×** |
+| 未经修改的 libheif 1.18.0 整图解码，默认 Grid 并行 | **1.680×** | **1.288×** |
+
+第一项使用预先提取的数据。第二项从内存中的完整文件开始，包含容器解析和图像拼接，最多并行处理四个 Grid 图块。每组均在同一台 Linux 主机上对照，使用普通 Release、正常启用 SIMD、无 PGO。两台机器分别为双核 Neoverse N1 和双核四逻辑 CPU 的 Xeon 6982P-C。
+
+相对上游，整图峰值 RSS 在 ARM64 和 x86-64 上分别增加 **1.26%** 和 **0.62%**。相对较早的 Rust 版本 `d02c354`，ARM64 纯解码速度下降 **0.62%**。同机换库前后可见像素一致。跨机器比较时，21 张中有 13 张整图摘要不同，上游也有相同现象，原因尚未确定。
+
+[方法、结果与适用范围](docs/BENCHMARKS.md) · [全部逐轮数据](docs/benchmarks/rounds.csv) · [独立复测](docs/benchmarks/rechecks.csv) · [离线复算](docs/BENCHMARKS.md#recompute-offline)
+
+## 快速开始
+
+在源码根目录用 Rust 1.85 或更新版、系统链接器和 GNU coreutils 运行以下命令。Cargo 只需要仓库内的四个包。下例解码随附的完整 Main 10 合成码流，核对内嵌图像哈希和可见像素。
+
+```sh
+cargo build --release --workspace --locked --offline
+target/release/de265-decode --check-hash crates/de265-core/tests/data/main10.h265 > target/main10.yuv
+echo "fe72f82499d563653fb5a4cd1c3ed1fba9f0b9c043f50751c1f4bfbb2eb73226  target/main10.yuv" | sha256sum -c -
+```
+
+预期为 6 帧、94×66、`yuv420p10le`，共 111,672 字节。CLI 接收 Annex B 码流。HEIC/HIF 的容器解析、图块拼接和色彩转换由 libheif 等上层程序处理。
+
+Linux 上装有 C 编译器、pkg-config、ldd 和 cmp 时，执行 [`sh tools/check-public.sh`](tools/check-public.sh) 可离线核对 CLI 和 C 客户端输出。默认使用调用线程解码，自动选择适用的 SSE4.1、AVX2、NEON 或标量实现。普通 Release 构建不需要 PGO。
+
+## 使用 C 接口
+
+使用 pkg-config 编译随附的 [C 示例](crates/de265-ffi/examples/decode.c)，并对同一份完整输入进行解码。
+
+```sh
+sh tools/build-c-api.sh
+(
+  cd target/de265
+  export PKG_CONFIG_PATH=lib/pkgconfig
+  cc -std=c11 decode.c $(pkg-config --define-variable=prefix=. --cflags --libs libde265) -o ../decode-c
+)
+LD_LIBRARY_PATH="$PWD/target/de265/lib" target/decode-c < crates/de265-core/tests/data/main10.h265 > target/main10-c.yuv
+cmp target/main10.yuv target/main10-c.yuv
+```
+
+最后一行与快速开始中的 CLI 输出逐字节比较。首次试用只给单个进程设置库搜索目录，保留系统库。常驻服务切换和回退时，启动新进程并确认实际装载路径，再迁移请求。另见 [CMake 和 pkg-config](docs/RELEASE.md#cmake)、[试用与回退](docs/RELEASE.md#trial-and-rollback)和[分配器约定](docs/C-API.md#custom-allocators)。
+
+## 使用 Rust 接口
+
+工作区内的 `de265-core` 提供 NAL 解析、参数集和视频解码。依次输入完整 NAL，取出已就绪图像，输入结束后排空。参见[连续解码示例](docs/USAGE.md#streaming-video)。目前没有发布到 crates.io。
+
+## 兼容范围与已知差异
+
+- 使用未经修改的 libheif 1.18.0 和 1.23.7，分别对 21 张主图、13 张缩略图和 5 张 HDR 增益图做同机同版换库核对，可见像素一致。有一张主图的容器与码流标注的色彩范围不同，使用 libheif 1.23.7 时，严格检查警告的客户端在两种解码库下均拒绝了该图。HDR 合成仍未验证。
+- Rust `5d0fc6a` 和 `9c280ef` 在原生 ARM64 和云端 x86-64 上各通过 97 组完整码流 C ABI 差分。时间层和动态滤波检查使用 `5d0fc6a`。对 BUMPING_A，Rust 遵循 HM 16.20，抑制部分 v1.1.3 仍会显示的图像。去块和 SAO 开关可影响尚未完成的当前图像。
+- **4K Main 10 长测**使用较早的 `c371e94`。ARM64 两个进程同时运行超过 24 小时，共完整排空 37 遍并释放工作线程。共 64 次片内交付间隔超过 200 ms。x86-64 仅有 14 小时有效记录，缺少最终释放和退出证据。本次审阅未收录 `5d0fc6a` 或 `9c280ef` 经核验的 24 小时长测结果。
+- [C ABI](docs/C-API.md#compatibility) 不包括上游私有 C++ 类。自定义分配器的回调时机和工作线程复用可能与上游不同。处理外部文件时应限制并发、积压输入和进程资源。
+
+[兼容性及验证范围](docs/COMPATIBILITY.md) · [进程隔离](docs/RELEASE.md#process-isolation) · [变更记录](CHANGELOG.md) · [安全问题报告](SECURITY.md)
+
+## 许可
+
+本项目独立维护，不代表上游 libde265 或 libheif 项目，也不暗示获得其官方背书。
+
+采用 [LGPL-3.0-or-later](COPYING.LESSER)，附 [GPL v3 全文](COPYING)。上游署名、修改及第三方声明见 [NOTICE](NOTICE) 和[来源与许可](docs/PROVENANCE.md)。分发前请分别核对素材权利和适用的 HEVC 专利许可。

@@ -1,0 +1,11 @@
+[package]
+name = "de265-core"
+description = "HEVC NAL, header and CABAC parsing ported from libde265"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+de265-simd = { path = "../de265-simd" }

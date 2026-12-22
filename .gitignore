@@ -1,0 +1,4 @@
+/target/
+/.reference/
+*.yuv
+__pycache__/

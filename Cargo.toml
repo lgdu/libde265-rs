@@ -1,0 +1,12 @@
+[workspace]
+members = ["crates/de265-core", "crates/de265-cli", "crates/de265-ffi", "crates/de265-simd"]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0-rc.1"
+edition = "2021"
+rust-version = "1.85"
+license = "LGPL-3.0-or-later"
+
+[profile.release]
+overflow-checks = true
