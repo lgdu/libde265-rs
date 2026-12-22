@@ -49,7 +49,12 @@ or source revision. The compatibility version cannot distinguish builds.
 - [Control timing and picture delivery](docs/COMPATIBILITY.md#checks-on-the-fixed-revision)
   were verified on native ARM64 and cloud x86-64 with `5d0fc6a`, including
   97 complete-stream C ABI comparisons on each system.
-- In the [earlier endurance test](docs/COMPATIBILITY.md#endurance), two
-  ARM64 processes running `c371e94` completed over 24 hours together
-  and exited cleanly. Only 14 hours of x86-64 records were verified.
-  This review includes no verified 24-hour result for `5d0fc6a` or `9c280ef`.
+- Two ARM64 processes using `9c280ef` completed 38 full passes in the
+  [4K Main 10 endurance test](docs/COMPATIBILITY.md#endurance). They ran
+  together for about 25 h 13 min and exited cleanly. Both averaged
+  below the 29.97 fps source rate. There were 59 within-pass gaps over
+  200 ms. The earlier x86-64 run on `c371e94` has 14 verified hours.
+- [SIMD and reset checks](docs/COMPATIBILITY.md#simd-and-reset) covered
+  seven complete streams on ARM64 and x86-64. Across both libraries,
+  196 decodes (2,828 frames) matched in frame counts, visible pixels
+  and C API traces for the same input and pass.

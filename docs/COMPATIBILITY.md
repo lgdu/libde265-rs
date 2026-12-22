@@ -76,8 +76,7 @@ also exercised full output queues with six streams and both default and
 external allocation. On each system, the two libraries agreed on all
 16,876 decode steps, including 5,544 buffer-full responses. The Rust
 decoder returned all 3,124 external buffers it acquired. These integration
-streams are separate from the two bundled samples. The endurance results
-below cover an earlier decoder revision.
+streams are separate from the two bundled samples.
 
 ### Checks on the fixed revision
 
@@ -96,20 +95,81 @@ changed by −0.52% for Main and +0.13% for 4K Main 10. In a separate
 four-batch cloud x86-64 comparison, the changes were −0.73% and −0.49%.
 These video measurements are independent of the [photo benchmarks](BENCHMARKS.md).
 
+## SIMD and reset
+
+On Linux, the Rust decoder from `9c280ef` and upstream libde265 v1.1.3
+decoded the same seven complete streams with zero worker threads. Both
+systems used standard Release builds with SIMD enabled and no PGO. For
+each library, input and mode, the client decoded and drained the stream,
+called `de265_reset` and replayed it on the same context without setting
+the mode again. The counts include both libraries and both passes.
+
+| Host | Modes requested through the C API | Decodes | Frames |
+| --- | --- | ---: | ---: |
+| ARM64 | Scalar, NEON, automatic | 84 | 1,212 |
+| x86-64 | Scalar, SSE4.1, AVX2, automatic | 112 | 1,616 |
+| Total | | 196 | 2,828 |
+
+On each host, all visible samples matched the upstream scalar output
+byte for byte. For each input and pass, both hosts produced the same
+frame counts, SHA-256 digests of the visible YUV output and individual
+planes, and C API traces. Both libraries reported the same change after
+reset. On the first three decode calls, the maximum and current temporal
+IDs were both 6 on the initial pass and both 0 on replay. Both libraries
+drained and released every context successfully.
+
+A separate Rust probe reported NEON on ARM64 and AVX2 on x86-64 in
+automatic mode. Individual operations can still use scalar code. The
+probe did not count kernel invocations. The seven-stream integration
+suite requires inputs beyond the two bundled samples.
+
 ## Endurance
 
-Two ARM64 processes ran revision `c371e94` concurrently for 24 hours
-16 minutes. Each used two workers and repeatedly decoded a complete
-119,610-frame 4K Main 10 stream. Including the time the longer process
-ran alone, they completed 19 and 18 passes. Both drained, released their
-workers and exited successfully. Peak RSS was 132.49 and 131.95 MiB.
-Average rates of 25.04 and 24.63 fps fell short of the source rate of
-29.97 fps. There were 64 within-pass delivery gaps over 200 ms.
+### ARM64 with `9c280ef`
 
-The x86-64 endurance run on a different system yielded 14 hours of
-verified concurrent records. Final resource release and process exits
-could not be verified. This review includes no verified 24-hour result
-for `5d0fc6a` or `9c280ef`.
+A separate full pass of a 119,610-frame 4K Main 10 stream matched
+FFmpeg in frame count and SHA-256 of the visible YUV. The endurance
+run used the same complete stream without hashing pixels. Two processes
+ran concurrently for about 25 h 13 min, each with two workers. After
+24 hours each finished its current pass. Including the longer process's
+final two minutes, they decoded 4,545,180 frames in 38 complete passes.
+Each process drained after every pass, reset its context 18 times,
+released both workers and exited successfully.
+
+| Measurement | Process 0 | Process 1 |
+| --- | ---: | ---: |
+| Complete passes | 19 | 19 |
+| Mean throughput (fps) | 24.991 | 25.024 |
+| Peak RSS (MiB) | 131.98 | 132.25 |
+| Change in median RSS (KiB) | +96 | +12 |
+| P99 delivery gap (ms) | 90.966 | 91.269 |
+| Longest gap (ms) | 2,023.023 | 2,450.522 |
+| Gaps over 200 ms | 30 | 29 |
+
+Median RSS changed little between the early (20–40%) and late
+(75–95%) portions of each run. RSS after decoder release was still
+above startup in both processes. A single sample before exit cannot
+establish the cause of retained memory or rule out a small leak.
+
+Both processes averaged over 24 fps but fell short of the 29.97 fps
+source rate. The gap statistics exclude startup and transitions between
+passes. Of the 59 gaps over 200 ms, none recurred at the same output
+position on another pass in the same process. The longest gaps in both
+processes occurred at picture 449 of the first pass. These measurements
+do not establish the cause or guarantee real-time delivery.
+
+### Earlier runs
+
+On `c371e94`, two ARM64 processes ran together for 24 h 16 min and
+completed 19 and 18 passes including the time the longer process ran
+alone. Both drained, released their workers and exited successfully.
+Peak RSS was 132.49 and 131.95 MiB. Average rates were 25.04 and
+24.63 fps with 64 within-pass gaps over 200 ms.
+
+The x86-64 run on `c371e94` yielded 14 hours of verified concurrent
+records. Final resource release and process exits could not be verified.
+There is no verified 24-hour result for `5d0fc6a` on either system or
+for `9c280ef` on x86-64.
 
 ## HEIC, HIF and color
 
