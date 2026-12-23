@@ -1,33 +1,54 @@
-# Sample for the reviewed public source tree. Inactive under docs/.
+# Exported as .github/workflows/public.yml in the public source tree.
 name: Public source check
 on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      distribute:
+        description: 'Make SDKs, source and provenance public on main (requires distribution approval)'
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
 
 jobs:
-  public:
-    name: Linux / Rust ${{ matrix.rust }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
+  native:
+    name: Linux / ${{ matrix.arch }} / Rust ${{ matrix.rust }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
         rust: ['1.85.0', stable]
+        include:
+          - runner: ubuntu-24.04
+            arch: x86_64
+          - runner: ubuntu-24.04-arm
+            arch: aarch64
     env:
+      ARCH: ${{ matrix.arch }}
       RUSTUP_TOOLCHAIN: ${{ matrix.rust }}
       CARGO_NET_OFFLINE: 'true'
+    # Each pinned toolchain job writes only its own architecture's keys.
+    outputs:
+      source_x86_64: ${{ steps.package.outputs.source_x86_64 }}
+      source_aarch64: ${{ steps.package.outputs.source_aarch64 }}
+      sdk_x86_64: ${{ steps.package.outputs.sdk_x86_64 }}
+      sdk_aarch64: ${{ steps.package.outputs.sdk_aarch64 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Install and show build tools
+      - name: Check native host and tools
         run: |
+          test "$(uname -m)" = "$ARCH"
           rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update
-          rustc -Vv
+          rustc -Vv | tee "$RUNNER_TEMP/rust-version"
+          grep -Fx "host: $ARCH-unknown-linux-gnu" "$RUNNER_TEMP/rust-version"
           cargo -V
           cc --version
           c++ --version
@@ -47,3 +68,144 @@ jobs:
           cargo test -p de265-ffi --release --locked --offline --lib -- --exact tests::security_limits_layout image::tests::c_layout
       - name: Check picture order and worker reuse
         run: cargo test -p de265-core --release --locked --offline --test public_motion
+      - name: Build from the reviewed source archive and verify the unpacked SDK
+        id: package
+        if: matrix.rust == '1.85.0' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          python3 -B tools/public/package.py --arch "$ARCH" "$RUNNER_TEMP/dist"
+          cd "$RUNNER_TEMP/dist"
+          sha256sum --check --strict SHA256SUMS
+          echo "source_$ARCH=$(sha256sum *-source.tar.gz | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "sdk_$ARCH=$(sha256sum *-sdk.tar.gz | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+  compare:
+    needs: native
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      X86_SOURCE: ${{ needs.native.outputs.source_x86_64 }}
+      ARM_SOURCE: ${{ needs.native.outputs.source_aarch64 }}
+      X86_SDK: ${{ needs.native.outputs.sdk_x86_64 }}
+      ARM_SDK: ${{ needs.native.outputs.sdk_aarch64 }}
+    steps:
+      - name: Require one source and two distinct native SDKs
+        run: |
+          for digest in "$X86_SOURCE" "$ARM_SOURCE" "$X86_SDK" "$ARM_SDK"; do
+            [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
+          done
+          test "$X86_SOURCE" = "$ARM_SOURCE"
+          test "$X86_SDK" != "$ARM_SDK"
+          printf 'Source  %s\nx86-64  %s\nARM64   %s\n' "$X86_SOURCE" "$X86_SDK" "$ARM_SDK"
+
+  # Never transfer packages until all four jobs and the source comparison pass.
+  transfer:
+    needs: [native, compare]
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.distribute &&
+      github.repository == 'lgdu/libde265-rs' && github.ref == 'refs/heads/main'
+    strategy:
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: x86_64
+          - runner: ubuntu-24.04-arm
+            arch: aarch64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    env:
+      ARCH: ${{ matrix.arch }}
+      RUSTUP_TOOLCHAIN: '1.85.0'
+    outputs:
+      transfer_x86_64: ${{ steps.transfer_id.outputs.transfer_x86_64 }}
+      transfer_aarch64: ${{ steps.transfer_id.outputs.transfer_aarch64 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Require byte-identical rebuilds before public transfer
+        env:
+          SOURCE: ${{ needs.native.outputs.source_x86_64 }}
+          SDK: ${{ needs.native.outputs[format('sdk_{0}', matrix.arch)] }}
+        run: |
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update
+          python3 -B tools/public/package.py --arch "$ARCH" "$RUNNER_TEMP/dist"
+          cd "$RUNNER_TEMP/dist"
+          printf '%s  %s\n' "$SOURCE" *-source.tar.gz "$SDK" *-sdk.tar.gz | sha256sum --check --strict -
+      - name: Transfer approved public packages
+        id: transfer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-${{ matrix.arch }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/dist/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+      - name: Record the exact artifact ID for this architecture
+        id: transfer_id
+        if: steps.transfer.outcome == 'success'
+        env:
+          ARTIFACT_ID: ${{ steps.transfer.outputs.artifact-id }}
+        run: echo "transfer_$ARCH=$ARTIFACT_ID" >> "$GITHUB_OUTPUT"
+
+  provenance:
+    needs: [native, transfer]
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.distribute &&
+      github.repository == 'lgdu/libde265-rs' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Require both artifact IDs
+        env:
+          X86_ID: ${{ needs.transfer.outputs.transfer_x86_64 }}
+          ARM_ID: ${{ needs.transfer.outputs.transfer_aarch64 }}
+        run: |
+          [[ "$X86_ID" =~ ^[0-9]+$ && "$ARM_ID" =~ ^[0-9]+$ && "$ARM_ID" != "$X86_ID" ]]
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.transfer.outputs.transfer_x86_64 }}
+          path: incoming/x86_64
+          merge-multiple: true
+          digest-mismatch: error
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.transfer.outputs.transfer_aarch64 }}
+          path: incoming/aarch64
+          merge-multiple: true
+          digest-mismatch: error
+      - name: Verify both downloads against the build jobs
+        env:
+          SOURCE: ${{ needs.native.outputs.source_x86_64 }}
+          X86_SDK: ${{ needs.native.outputs.sdk_x86_64 }}
+          ARM_SDK: ${{ needs.native.outputs.sdk_aarch64 }}
+        run: |
+          set -eu
+          x=incoming/x86_64
+          a=incoming/aarch64
+          cmp "$x"/*-source.tar.gz "$a"/*-source.tar.gz
+          mkdir dist
+          cp "$x"/*-source.tar.gz "$x"/*-linux-x86_64-gnu-sdk.tar.gz "$a"/*-linux-aarch64-gnu-sdk.tar.gz dist/
+          cd dist
+          files=(*.tar.gz)
+          test "${#files[@]}" = 3
+          printf '%s  %s\n' "$SOURCE" *-source.tar.gz "$X86_SDK" *-linux-x86_64-gnu-sdk.tar.gz \
+            "$ARM_SDK" *-linux-aarch64-gnu-sdk.tar.gz > SHA256SUMS
+          sha256sum --check --strict SHA256SUMS
+      - name: Attest the verified archives and combined checksums
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: 'dist/*'
+          create-storage-record: false
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: libde265-rs-linux-${{ github.run_attempt }}
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7

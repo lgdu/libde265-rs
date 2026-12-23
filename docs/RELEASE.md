@@ -6,6 +6,74 @@ to applications, pkg-config and CMake is `1.1.3`. Both implementations
 use the SONAME `libde265.so.0`. Record the source revision or archive
 digest and the built library digest to identify a deployment.
 
+## Native CI and packages
+
+The public workflow builds on GitHub-hosted Ubuntu 24.04 x86-64 and
+ARM64 machines with Rust 1.85.0 and stable. Pushes and pull requests
+run the full offline checks below, C and Rust layout checks, picture
+ordering and worker reuse. The fixtures are the two [complete bundled
+streams](PROVENANCE.md#bundled-streams). Real photos, performance and
+endurance testing are outside this job.
+
+On main, pushes and manual runs also build packages with Rust 1.85.0.
+Both machines must report the same source archive digest and distinct
+SDK digests. The default run prints SHA-256 values and discards packages.
+It does not upload files, create a tag or publish a release.
+
+To reproduce one build, use a clean public checkout or unpack the matching
+source archive. Install Python 3.11+, the full check tools below and the
+official native Rust 1.85.0 toolchain, including its license notices.
+From the source root choose a new output directory and run
+
+```sh
+export RUSTUP_TOOLCHAIN=1.85.0
+python3 -B tools/public/package.py --arch "$(uname -m)" ../dist
+(cd ../dist && sha256sum --strict --check SHA256SUMS)
+```
+
+The [packager](../tools/public/package.py) checks the source manifest
+and reads the workspace version. It builds from a fresh extraction with
+a clean Cargo environment, Release optimizations, default SIMD, no PGO
+and mapped source paths. It then extracts the SDK, verifies the ELF
+architecture, dependencies and SONAME, and exercises the installed
+library through pkg-config, C, C++ and CMake. Check `BUILD.txt` in the
+SDK for the compiler, required symbol versions and matching source digest.
+Keep the source archive available alongside the SDK.
+
+### Optional public artifacts
+
+Only select **distribute** on a manual run of the official public main
+branch after approval for public binary distribution. After all four
+checks and the source comparison pass, each architecture rebuilds its
+packages on a fresh host. Only byte-identical rebuilds are transferred.
+These transfers are publicly downloadable for one day, even if a later
+transfer or signing job fails. A separate job verifies both downloads,
+attests the source, both SDKs and the combined `SHA256SUMS`, then uploads
+the combined set for seven days. If a transfer has expired, rerun the full
+workflow. These jobs cannot create a tag or GitHub Release.
+
+After extracting the combined Actions artifact into a fresh directory,
+use a recent [GitHub CLI](https://cli.github.com/manual/gh_attestation_verify)
+to verify the repository, workflow, revision and digests. Replace
+the value of `revision` with the approved full public commit ID.
+
+```sh
+set -eu
+revision=APPROVED_PUBLIC_COMMIT
+for file in SHA256SUMS ./*.tar.gz; do
+  gh attestation verify "$file" --repo lgdu/libde265-rs \
+    --signer-workflow lgdu/libde265-rs/.github/workflows/public.yml \
+    --source-digest "$revision" --source-ref refs/heads/main
+done
+sha256sum --strict --check SHA256SUMS
+```
+
+Extract the appropriate SDK into a new directory, preserve the symlink,
+and check its own `SHA256SUMS` there. Use the extracted root as `sdk` in
+the examples below. To replace the library, build the matching sources
+and select the new prefix at process startup. To relink a client, use its
+object files with the new SDK's linker flags. See [trial and rollback](#trial-and-rollback).
+
 ## Build from source
 
 Use a native Linux host with Rust 1.85 or newer, a system linker, a POSIX
