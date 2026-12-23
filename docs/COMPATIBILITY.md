@@ -1,8 +1,9 @@
 # Compatibility and known differences
 
 The replacement target is the public C ABI of libde265 v1.1.3 on
-glibc Linux x86-64 and little-endian AArch64. This is a development
-preview. Test the exact build with your application before deploying it.
+glibc Linux x86-64 and little-endian AArch64. Test the exact
+[v0.1.0 SDK](RELEASE.md#release-assets) with your application before deployment.
+Results tied to earlier revisions describe those builds only.
 The [offline check](../tools/check-public.sh) exercises one complete Main
 10 stream by default. Its `--full` mode adds the synthetic Main WPP stream,
 SDK symbol checks and downstream clients. The wider observations below

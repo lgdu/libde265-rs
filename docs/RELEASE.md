@@ -1,10 +1,51 @@
 # Build, install and roll back the Linux SDK
 
-This source preview targets glibc Linux on x86-64 and little-endian
-AArch64. The workspace version is `0.1.0-rc.1`. The ABI version exposed
-to applications, pkg-config and CMake is `1.1.3`. Both implementations
-use the SONAME `libde265.so.0`. Record the source revision or archive
-digest and the built library digest to identify a deployment.
+[简体中文](RELEASE.zh-CN.md)
+
+## Release assets
+
+Choose the named files under **v0.1.0** on the
+[Releases page](https://github.com/lgdu/libde265-rs/releases).
+The SDKs target Linux with glibc. Use `uname -m` to select the CPU.
+
+| File | Contents |
+| --- | --- |
+| `libde265-rs-0.1.0-source.tar.gz` | Corresponding source for both SDKs, CLI source, build scripts, examples and tests |
+| `libde265-rs-0.1.0-linux-x86_64-gnu-sdk.tar.gz` | x86-64 dynamic SDK |
+| `libde265-rs-0.1.0-linux-aarch64-gnu-sdk.tar.gz` | Little-endian ARM64 dynamic SDK |
+| `SHA256SUMS` | SHA-256 digests of the three archives |
+
+The SDKs include the shared library, headers, pkg-config and CMake files,
+examples and license notices. Build the CLI from source. No static library,
+libheif, prebuilt GStreamer plugin or system installer is included.
+The C API, pkg-config and CMake report `1.1.3` for upstream compatibility.
+Both implementations use `libde265.so.0`. Keep the package and library
+digests to identify the exact build.
+
+### Verify and unpack
+
+Save the four files in a clean directory. GitHub's automatic **Source code**
+downloads use different archive bytes. Use the named source archive above
+when checking the SDK's `BUILD.txt`. Verify the [build attestations](#build-attestations)
+before trusting the checksums. On the target machine run
+
+```sh
+set -eu
+sha256sum --strict --check SHA256SUMS
+base=libde265-rs-0.1.0
+sdk="$PWD/$base-linux-$(uname -m)-gnu-sdk"
+tar -xzf "$base-source.tar.gz"
+tar -xzf "$sdk.tar.gz"
+(cd "$base" && sha256sum --strict --quiet --check SHA256SUMS)
+(cd "$sdk" && sha256sum --strict --quiet --check SHA256SUMS)
+test "$(readlink "$sdk/lib/libde265.so")" = libde265.so.0
+cat "$sdk/BUILD.txt"
+```
+
+Check the runtime dependencies and required symbol versions on your host.
+Keep the system library in place. Use [pkg-config](#pkg-config) or
+[CMake](#cmake) for a client and follow [trial and rollback](#trial-and-rollback)
+before switching traffic.
 
 ## Native CI and packages
 
@@ -52,14 +93,19 @@ attests the source, both SDKs and the combined `SHA256SUMS`, then uploads
 the combined set for seven days. If a transfer has expired, rerun the full
 workflow. These jobs cannot create a tag or GitHub Release.
 
-After extracting the combined Actions artifact into a fresh directory,
-use a recent [GitHub CLI](https://cli.github.com/manual/gh_attestation_verify)
-to verify the repository, workflow, revision and digests. Replace
-the value of `revision` with the approved full public commit ID.
+## Build attestations
+
+Use a recent [GitHub CLI](https://cli.github.com/manual/gh_attestation_verify)
+to verify the downloads against the public workflow and full commit ID.
+For a published release, resolve the tag as shown below and compare it
+with the revision you trust. For pre-release checks of the combined
+Actions artifact, supply the reviewed commit ID directly instead.
+The workflow builds from `main` before the tag is created.
 
 ```sh
 set -eu
-revision=APPROVED_PUBLIC_COMMIT
+revision=$(gh api repos/lgdu/libde265-rs/commits/v0.1.0 --jq .sha)
+test "${#revision}" -eq 40
 for file in SHA256SUMS ./*.tar.gz; do
   gh attestation verify "$file" --repo lgdu/libde265-rs \
     --signer-workflow lgdu/libde265-rs/.github/workflows/public.yml \
@@ -68,9 +114,7 @@ done
 sha256sum --strict --check SHA256SUMS
 ```
 
-Extract the appropriate SDK into a new directory, preserve the symlink,
-and check its own `SHA256SUMS` there. Use the extracted root as `sdk` in
-the examples below. To replace the library, build the matching sources
+To replace the library, build the matching sources
 and select the new prefix at process startup. To relink a client, use its
 object files with the new SDK's linker flags. See [trial and rollback](#trial-and-rollback).
 
@@ -109,9 +153,9 @@ Preserve symlinks and keep separate directories for each architecture
 and build. The following assumes a new destination.
 
 ```sh
-prefix="$HOME/.local/opt/libde265-rust/$(uname -m)-trial"
+prefix="$HOME/.local/opt/libde265-rs/0.1.0-$(uname -m)-trial"
 mkdir -p "$(dirname "$prefix")"
-mkdir "$prefix" && cp -a target/de265/. "$prefix/"
+mkdir "$prefix" && cp -a "$sdk/." "$prefix/"
 ```
 
 Leave the system library in place. Keep the SDK directory writable only
@@ -125,9 +169,11 @@ Build the included C client against the SDK and run it with the same
 complete Main 10 sample as the [CLI example](USAGE.md#decode-the-sample).
 The subshell confines the pkg-config search to the SDK. The local prefix
 override keeps compiler flags usable in a source path containing spaces.
+Run from the matching source root with `sdk` set to the absolute path
+of a disposable SDK copy. The example writes a client into that copy.
 
 ```sh
-sdk="$PWD/target/de265"
+mkdir -p target
 (
   set -eu
   cd "$sdk"

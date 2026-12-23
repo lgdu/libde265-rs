@@ -1,10 +1,12 @@
 # Changelog
 
-## Unreleased source preview
+## 0.1.0
 
-This preview targets the libde265 v1.1.3 C ABI. The Rust workspace uses
-`0.1.0-rc.1` during development. Identify a preview by its archive digest
-or source revision. The compatibility version cannot distinguish builds.
+The first release pairs a [source archive and two dynamic SDKs](docs/RELEASE.md#release-assets)
+for glibc Linux on x86-64 and little-endian ARM64. The workspace and the
+optional GStreamer example use `0.1.0`. The C API, pkg-config and CMake
+retain `1.1.3` for compatibility with libde265 v1.1.3. Use the package
+digest or source revision to identify the build.
 
 ### Decoder and integration
 
@@ -34,7 +36,7 @@ or source revision. The compatibility version cannot distinguish builds.
   independent evidence supports the Rust output. Check [known differences
   and coverage](docs/COMPATIBILITY.md) before deploying.
 
-### Verification
+### Verification and historical results
 
 - Run the offline SDK and decoder checks with the two [bundled synthetic
   streams](docs/PROVENANCE.md#bundled-streams). The hosted Linux workflow also

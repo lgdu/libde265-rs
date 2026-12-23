@@ -6,7 +6,7 @@
 #include <string.h>
 
 #ifndef PACKAGE
-#define PACKAGE "libde265-rust"
+#define PACKAGE "libde265-rs"
 #endif
 
 typedef struct {
@@ -257,7 +257,7 @@ static GstFlowReturn finish(GstVideoDecoder *dec) {
 static void sdk_decoder_class_init(SdkDecoderClass *klass) {
     GstElementClass *element = GST_ELEMENT_CLASS(klass);
     gst_element_class_set_static_metadata(element, "libde265 SDK HEVC decoder",
-        "Codec/Decoder/Video", "Decode access units to I420 or I420_10LE", "libde265-rust");
+        "Codec/Decoder/Video", "Decode access units to I420 or I420_10LE", "libde265-rs");
     gst_element_class_add_static_pad_template(element, &sink_template);
     gst_element_class_add_static_pad_template(element, &src_template);
     klass->set_format = set_format;
@@ -277,4 +277,4 @@ static gboolean register_decoder(GstPlugin *plugin) {
 }
 
 GST_PLUGIN_DEFINE(GST_VERSION_MAJOR, GST_VERSION_MINOR, de265sdk, "libde265 SDK decoder",
-                  register_decoder, "0.1.0-rc.1", "LGPL", PACKAGE, PACKAGE)
+                  register_decoder, "0.1.0", "LGPL", PACKAGE, "https://github.com/lgdu/libde265-rs")

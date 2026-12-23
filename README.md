@@ -1,10 +1,12 @@
-# libde265-rust
+# libde265-rs
 
 An independent Rust port of the [libde265 v1.1.3](https://github.com/strukturag/libde265/tree/ba62bf4cfb3242f3bf0a45617ff09e35236e4d82) HEVC decoder. It decodes HEIC and HIF photos through unmodified libheif and supports HEVC video decoding.
 
 [简体中文](README.zh-CN.md) · [CLI and Rust examples](docs/USAGE.md) · [C API](docs/C-API.md) · [Installation and rollback](docs/RELEASE.md) · [Contributing](CONTRIBUTING.md)
 
-**Development preview.** No stable release is available yet. The shared library targets glibc Linux on x86-64 and little-endian ARM64. It uses the SONAME `libde265.so.0` and exports all 56 public C functions. The C API reports `1.1.3` for compatibility. The Rust workspace version is `0.1.0-rc.1`. Record the Git revision to identify a build.
+**[v0.1.0](https://github.com/lgdu/libde265-rs/releases)** · [Source and dynamic SDKs](docs/RELEASE.md#release-assets) for glibc Linux on x86-64 and little-endian ARM64. Build the CLI from source or use the SDK with a C or C++ application.
+
+The shared library exports all 56 public C functions and uses the SONAME `libde265.so.0`. The C API, pkg-config and CMake report `1.1.3` for compatibility with upstream. Identify the Rust build by its package version and SHA-256 digest.
 
 ## Performance
 

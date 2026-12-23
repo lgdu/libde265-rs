@@ -1,10 +1,12 @@
-# libde265-rust
+# libde265-rs
 
 Rust 实现的 HEVC 解码器，直接移植自 [libde265 v1.1.3](https://github.com/strukturag/libde265/tree/ba62bf4cfb3242f3bf0a45617ff09e35236e4d82)。主要用于通过未修改的 libheif 解码 HEIC/HIF 照片，也可解码 HEVC 视频。项目独立维护。
 
-[English](README.md) · [命令行和 Rust 示例](docs/USAGE.md) · [C 接口](docs/C-API.md) · [安装与回退](docs/RELEASE.md) · [贡献指南](CONTRIBUTING.md)
+[English](README.md) · [命令行和 Rust 示例](docs/USAGE.md) · [C 接口](docs/C-API.md) · [安装与回退](docs/RELEASE.zh-CN.md) · [贡献指南](CONTRIBUTING.md)
 
-**当前为开发预览，尚未正式发布。** 目标平台是 Linux glibc x86-64 和小端 ARM64。共享库使用 `libde265.so.0`，提供原版的 56 个公开 C 函数。C 端报告兼容版本 `1.1.3`，Rust 工作区版本为 `0.1.0-rc.1`。核对构建时请记录 Git 提交号。
+**[v0.1.0](https://github.com/lgdu/libde265-rs/releases)** · [源码和动态 SDK](docs/RELEASE.zh-CN.md#选择文件)面向使用 glibc 的 Linux x86-64 和小端 ARM64。命令行工具可从源码构建，C/C++ 应用可直接使用 SDK。
+
+动态库导出全部 56 个公开 C 函数，SONAME 为 `libde265.so.0`。为兼容上游，C 接口、pkg-config 和 CMake 仍报告 `1.1.3`。请用软件包版本和 SHA-256 摘要识别 Rust 构建。
 
 ## 性能
 

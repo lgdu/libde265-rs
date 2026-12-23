@@ -1,6 +1,6 @@
 # Reporting a security concern
 
-This independent Rust port is in development. No stable release or long-term support window has been announced. Include the full Git revision in your report. The C API returns the upstream compatibility version, which cannot identify a particular Rust build.
+This independent Rust port has no guaranteed long-term support window. Include the package version and archive SHA-256 or the full Git revision in your report. The C API returns the upstream compatibility version, which cannot identify a particular Rust build.
 
 Use **Security → Report a vulnerability** on this repository if that private option is available. Otherwise, use an existing private contact with the project maintainer. If you have no private channel, request one without posting any technical details. This repository has no designated public security email address at present.
 
@@ -10,7 +10,7 @@ For ordinary decoding or integration differences, see [CONTRIBUTING.md](CONTRIBU
 
 ## 安全问题报告
 
-本项目为独立维护的 Rust 移植，尚未发布稳定版或承诺长期支持周期。请记录完整 Git 提交号。C 接口返回的是上游兼容版本，无法据此识别 Rust 构建。
+本项目为独立维护的 Rust 移植，未承诺长期支持周期。请提供软件包版本和归档 SHA-256，或完整 Git 提交号。C 接口返回的是上游兼容版本，无法据此识别 Rust 构建。
 
 如果本仓库的 **Security** 页面提供 **Report a vulnerability**，请使用该私密入口。否则可通过与维护者已有的私密联系方式报告。若尚无私密渠道，请先仅请求建立联系，不要公开技术细节。当前未指定对外的安全报告邮箱。
 
