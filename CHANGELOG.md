@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.2 (unreleased)
+## 0.1.2 (2026-12-24)
 
 - Restore inline AVX2 arithmetic in both passes of the 8×8 inverse
   transform on Rust 1.85.0. Keep the byte shuffle in the x86 motion
@@ -8,8 +8,8 @@
 - Inspect the packaged shared library on x86-64 and ARM64 for out-of-line
   SIMD intrinsics. Check instructions in the transform and motion kernels.
 - Retain Rust 1.85, runtime CPU selection and the libde265 v1.1.3 C ABI.
-  See the [same-host results](docs/BENCHMARKS.md#comparison-with-v011) for
-  comparisons against the published v0.1.1 SDKs.
+- See the [v0.1.2 candidate photo measurements](docs/BENCHMARKS.md#comparison-with-v011)
+  for same-host comparisons with the published v0.1.1 SDKs.
 
 ## 0.1.1 (2026-12-24)
 

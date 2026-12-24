@@ -4,11 +4,13 @@
 
 [简体中文](README.zh-CN.md) · [Quick start](#quick-start) · [Performance](#performance) · [C API](docs/C-API.md) · [CLI and Rust examples](docs/USAGE.md) · [Contributing](CONTRIBUTING.md)
 
-**[Latest release · v0.1.1](https://github.com/lgdu/libde265-rs/releases/tag/v0.1.1)** · [Source and dynamic SDKs](docs/RELEASE.md#release-assets) for Linux (glibc, x86-64 or ARM64 LE) · [Install and roll back](docs/RELEASE.md)
+**[Latest release · v0.1.2](https://github.com/lgdu/libde265-rs/releases/tag/v0.1.2)** · [Source and dynamic SDKs](docs/RELEASE.md#release-assets) for Linux (glibc, x86-64 or ARM64 LE) · [Install and roll back](docs/RELEASE.md)
 
 ## Performance
 
 On 21 HEIC/HIF photos, the **v0.1.2 release candidate** decoded whole images through unmodified **libheif 1.23.7** at **2.098×** upstream speed on ARM64 and **1.560×** on x86-64 with the default settings. Each bar compares the candidate with libde265 v1.1.3 on the same host in the same mode.
+
+The published ARM64 shared library matches the tested candidate byte for byte. The published x86-64 library has a different SHA-256 digest. We did not rerun the benchmarks on the release SDKs.
 
 ![Speed versus upstream on ARM64 and x86-64. Direct HEVC 3.031× and 2.164×. Serial Grid 2.292× and 1.712×. Default Grid 2.098× and 1.560×.](docs/benchmarks/speedup.svg)
 

@@ -4,11 +4,13 @@
 
 [English](README.md) · [快速开始](#快速开始) · [性能](#性能) · [C 接口](docs/C-API.md) · [命令行和 Rust 示例](docs/USAGE.md) · [贡献指南](CONTRIBUTING.md)
 
-**[当前正式版 v0.1.1](https://github.com/lgdu/libde265-rs/releases/tag/v0.1.1)** · [源码和动态 SDK](docs/RELEASE.zh-CN.md#选择文件)面向采用 glibc 的 Linux x86-64 和小端 ARM64 · [安装与回退](docs/RELEASE.zh-CN.md)
+**[当前正式版 v0.1.2](https://github.com/lgdu/libde265-rs/releases/tag/v0.1.2)** · [源码和动态 SDK](docs/RELEASE.zh-CN.md#选择文件)面向采用 glibc 的 Linux x86-64 和小端 ARM64 · [安装与回退](docs/RELEASE.zh-CN.md)
 
 ## 性能
 
 在 21 张 HEIC/HIF 实拍主图上，**v0.1.2 候选版**通过未经修改的 **libheif 1.23.7** 按默认设置解码整图，速度在 ARM64 上达到上游的 **2.098×**，在 x86-64 上达到 **1.560×**。每根柱子都比较同一台机器、同一模式下候选版与上游 libde265 v1.1.3 的速度。
+
+ARM64 正式版动态库与实测候选库逐字节一致。x86-64 正式版动态库的 SHA-256 摘要与实测候选库不同。两套正式 SDK 均未重测性能。
 
 ![相对上游，ARM64 和 x86-64 的纯 HEVC 解码速度分别为 3.031× 和 2.164×，串行 Grid 为 2.292× 和 1.712×，默认并行 Grid 为 2.098× 和 1.560×。](docs/benchmarks/speedup.zh-CN.svg)
 
