@@ -2,12 +2,27 @@
 
 The replacement target is the public C ABI of libde265 v1.1.3 on
 glibc Linux x86-64 and little-endian AArch64. Test the exact
-[v0.1.0 SDK](RELEASE.md#release-assets) with your application before deployment.
+[Linux SDK](RELEASE.md#release-assets) with your application before deployment.
 Results tied to earlier revisions describe those builds only.
 The [offline check](../tools/check-public.sh) exercises one complete Main
 10 stream by default. Its `--full` mode adds the synthetic Main WPP stream,
 SDK symbol checks and downstream clients. The wider observations below
 come from integration testing and describe the limits of that evidence.
+
+## 0.1.1 candidate checks
+
+The release packager built a native SDK on each of the two Linux hosts
+using Rust 1.85.0. Both passed 97 complete-stream ABI comparisons against
+libde265 v1.1.3. We checked all 56 C exports, C layouts, queue pressure,
+external buffers, worker teardown and reset. A separate comparison ran
+seven complete streams through upstream, the v0.1.0 SDK and the candidate.
+Each mode decoded once and then replayed after a reset. Visible YUV plane
+hashes, frame counts and API traces matched for each input and stage across
+294 decodes (4,242 frames). The x86-64 modes were scalar, SSE4.1, AVX2
+and automatic. The ARM64 modes were scalar, NEON and automatic.
+The [photo study](BENCHMARKS.md) describes same-host pixel checks and
+cross-host differences. Earlier endurance measurements apply only to
+the builds identified below.
 
 ## What an application can use
 
@@ -227,6 +242,6 @@ matters, check both container metadata and the stream's signaling.
   differ. Bound queued data and whole-process resources separately. An
   application may also impose limits in its container or plugin layer.
 
-For performance methodology, see [historical benchmarks](BENCHMARKS.md).
+For performance methodology, see [the photo benchmarks](BENCHMARKS.md).
 For reproducible integration differences, see [contributing](../CONTRIBUTING.md).
 Use [private reporting](../SECURITY.md) for security concerns.

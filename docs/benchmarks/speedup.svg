@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 347" width="960" height="347" role="img" aria-labelledby="title desc">
 <!-- SPDX-License-Identifier: LGPL-3.0-or-later -->
-<title id="title">Decode speedup</title>
+<title id="title">Relative decode speed</title>
 <desc id="desc">Longer bars indicate faster decoding. The dashed line marks upstream performance.</desc>
 <style>
 text{font:19px system-ui,sans-serif;fill:#182b3b;font-variant-numeric:tabular-nums}
@@ -14,17 +14,17 @@ text{fill:#edf2f8}.bg{fill:#161b22}.rule{stroke:#364555}.zero{stroke:#b1bdd0}
 .small,.meta{fill:#b5c3d5}.arm{fill:#49d3b8}.x86{fill:#96acff}.more{fill:#ffad7b}
 }</style>
 <rect width="960" height="347" rx="14" class="bg"/>
-<text x="26" y="39" class="title" text-anchor="start">Decode speedup</text>
-<text x="934" y="38" class="meta" text-anchor="end">21 photos   ·   Rust 86302fb vs libde265 v1.1.3</text>
+<text x="26" y="39" class="title" text-anchor="start">Relative decode speed</text>
+<text x="934" y="38" class="meta" text-anchor="end">21 photos   ·   v0.1.1 RC vs libde265 v1.1.3</text>
 <path d="M26 62H934 M26 199H934" class="rule"/>
 <text x="26" y="93" class="small" text-anchor="start">Path</text>
 <text x="205" y="93" class="small" text-anchor="start">CPU</text>
-<text x="756" y="93" class="small" text-anchor="end">Speedup</text>
-<text x="934" y="93" class="small" text-anchor="end">Upstream → Rust</text>
+<text x="756" y="93" class="small" text-anchor="end">Speed</text>
+<text x="934" y="93" class="small" text-anchor="end">Upstream → RC</text>
 <text x="26" y="146" class="num" text-anchor="start">Direct HEVC</text>
 <text x="26" y="173" class="meta" text-anchor="start">0 workers</text>
 <text x="26" y="243" class="num" text-anchor="start">Whole image</text>
-<text x="26" y="270" class="meta" text-anchor="start">libheif 1.18.0</text>
+<text x="26" y="270" class="meta" text-anchor="start">libheif 1.23.7</text>
 <text x="315" y="93" class="small" text-anchor="middle">0</text>
 <path d="M315 108V285" class="rule"/>
 <text x="420" y="93" class="small" text-anchor="middle">1×</text>
@@ -34,21 +34,21 @@ text{fill:#edf2f8}.bg{fill:#161b22}.rule{stroke:#364555}.zero{stroke:#b1bdd0}
 <text x="630" y="93" class="small" text-anchor="middle">3×</text>
 <path d="M630 108V285" class="rule"/>
 <text x="205" y="137" class="" text-anchor="start">ARM64</text>
-<rect x="315.00" y="120" width="330.79" height="22" rx="2" class="arm"/>
-<text x="756" y="138" class="num arm" text-anchor="end">3.150×</text>
-<text x="934" y="137" class="meta" text-anchor="end">628.15 → 199.39</text>
+<rect x="315.00" y="120" width="318.24" height="22" rx="2" class="arm"/>
+<text x="756" y="138" class="num arm" text-anchor="end">3.031×</text>
+<text x="934" y="137" class="meta" text-anchor="end">631.34 → 208.31</text>
 <text x="205" y="178" class="" text-anchor="start">x86-64</text>
-<rect x="315.00" y="161" width="234.53" height="22" rx="2" class="x86"/>
-<text x="756" y="179" class="num x86" text-anchor="end">2.234×</text>
-<text x="934" y="178" class="meta" text-anchor="end">310.99 → 139.23</text>
+<rect x="315.00" y="161" width="178.87" height="22" rx="2" class="x86"/>
+<text x="756" y="179" class="num x86" text-anchor="end">1.704×</text>
+<text x="934" y="178" class="meta" text-anchor="end">308.62 → 181.17</text>
 <text x="205" y="235" class="" text-anchor="start">ARM64</text>
-<rect x="315.00" y="218" width="176.37" height="22" rx="2" class="arm"/>
-<text x="756" y="236" class="num arm" text-anchor="end">1.680×</text>
-<text x="934" y="235" class="meta" text-anchor="end">569.09 → 338.81</text>
+<rect x="315.00" y="218" width="221.54" height="22" rx="2" class="arm"/>
+<text x="756" y="236" class="num arm" text-anchor="end">2.110×</text>
+<text x="934" y="235" class="meta" text-anchor="end">450.88 → 213.70</text>
 <text x="205" y="276" class="" text-anchor="start">x86-64</text>
-<rect x="315.00" y="259" width="135.20" height="22" rx="2" class="x86"/>
-<text x="756" y="277" class="num x86" text-anchor="end">1.288×</text>
-<text x="934" y="276" class="meta" text-anchor="end">296.13 → 229.99</text>
+<rect x="315.00" y="259" width="147.41" height="22" rx="2" class="x86"/>
+<text x="756" y="277" class="num x86" text-anchor="end">1.404×</text>
+<text x="934" y="276" class="meta" text-anchor="end">178.04 → 126.82</text>
 <path d="M420 108V285" class="zero" stroke-dasharray="5 5"/>
 <path d="M420 120v22 M420 161v22 M420 218v22 M420 259v22" class="cut" stroke-dasharray="5 5"/>
 <text x="26" y="322" class="meta" text-anchor="start">1× = upstream speed</text>

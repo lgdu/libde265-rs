@@ -103,6 +103,24 @@ def archive(path, prefix, files, work, *, sdk=False):
     return root
 
 
+def check_avx2(lib, read):
+    # Rust 1.85.0 can leave the target feature off an inner closure. Pixel
+    # checks still pass in that case, but each intrinsic becomes a call.
+    # Check the actual packaged code without depending on offsets or counts
+    # of individual instructions, or requiring an AVX2 host to run them.
+    passes = []
+    for line in read("nm", "-S", "-n", "-C", lib).splitlines():
+        if "de265_simd::x86::inverse_large::pass" in line:
+            start, size = (int(x, 16) for x in line.split()[:2])
+            passes.append((start, start + size))
+    require(len(passes) == 2, "Review AVX2 inverse transform pass symbols for Rust 1.85.0")
+    for start, end in passes:
+        body = read("objdump", "-d", "-C", f"--start-address={start}", f"--stop-address={end}", lib)
+        require("vpmaddwd" in body and not re.search(r"\bcallq?\s+.*::_mm256_", body),
+                "Expected inlined AVX2 operations in both large inverse transforms")
+    print("PASS  Both AVX2 inverse transforms use inlined vector operations", flush=True)
+
+
 def sdk_files(src, sdk, arch, env, source, rust):
     def read(*args):
         return subprocess.check_output(args, env=env, text=True).strip()
@@ -129,6 +147,8 @@ def sdk_files(src, sdk, arch, env, source, rust):
         files[f"toolchain-notices/rust/{name}"] = data
 
     lib = sdk / LIB
+    if arch == "x86_64":
+        check_avx2(lib, read)
     header = read("readelf", "-h", lib)
     require("ELF64" in header and "little endian" in header and MACHINES[arch] in header,
             "Unexpected ELF architecture")

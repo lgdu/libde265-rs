@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.1 (unreleased)
+
+- Fix slow x86-64 decoding in the 16×16 and 32×32 AVX2 inverse
+  transforms built with Rust 1.85.0. Both directions now use a private
+  function with an explicit AVX2 target feature. The packager checks
+  the resulting instructions. CPU detection and scalar fallback are unchanged.
+- Keep Rust 1.85 as the minimum supported version, the `libde265.so.0`
+  SONAME and the upstream C version `1.1.3`.
+- See the [candidate photo measurements](docs/BENCHMARKS.md) for the direct
+  HEVC and libheif 1.23.7 comparisons, including the v0.1.0 regression.
+
 ## 0.1.0
 
 The first release pairs a [source archive and two dynamic SDKs](docs/RELEASE.md#release-assets)
@@ -41,7 +52,7 @@ digest or source revision to identify the build.
 - Run the offline SDK and decoder checks with the two [bundled synthetic
   streams](docs/PROVENANCE.md#bundled-streams). The hosted Linux workflow also
   checks structure layouts, display order and worker reuse.
-- [Historical benchmark data](docs/BENCHMARKS.md) cover direct HEVC and libheif
+- [Historical benchmark data](docs/BENCHMARKS.md#historical-study) cover direct HEVC and libheif
   whole-image decoding separately. They predate the latest fixes.
 - [Random access checks](docs/COMPATIBILITY.md#random-access-and-suffix-sei)
   covered 15 complete streams on native Linux ARM64 and cloud Linux

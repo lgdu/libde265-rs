@@ -1098,12 +1098,16 @@ pub(super) unsafe fn inverse_large<const N: usize>(
     shift: u8,
 ) {
     const { assert!(N == 16 || N == 32) }
-    // SAFETY: N is 16 or 32. Each pass uses separate input and output
-    // buffers of N*N i32s. Every eight-lane load or store stays within
-    // a row and the output is only written, never read during a pass.
-    // The largest dot product is bounded by N * 90 * 32768 plus rounding.
-    unsafe {
-        let pass = |src: &[i32], dst: *mut i32, bits: u8| {
+    // On Rust 1.85 a closure here loses the enclosing AVX2 feature and
+    // emits out-of-line calls for individual intrinsics. Give both passes
+    // one explicitly targeted kernel and keep it out of the caller.
+    #[target_feature(enable = "avx2")]
+    #[inline(never)]
+    unsafe fn pass<const N: usize>(src: &[i32], dst: *mut i32, bits: u8, w: &[[i32; 16]; 16]) {
+        // SAFETY: Both calls below supply disjoint N*N buffers, N = 16 or
+        // 32, and a shift in 4..=12. Each eight-lane access fits one row.
+        // The largest dot product is bounded by N * 90 * 32768 plus rounding.
+        unsafe {
             let round = _mm256_set1_epi32(1 << (bits - 1));
             let count = _mm_cvtsi32_si128(i32::from(bits));
             for x in (0..N).step_by(8) {
@@ -1161,15 +1165,20 @@ pub(super) unsafe fn inverse_large<const N: usize>(
                     }
                 }
             }
-        };
-        // The first pass fills all N*N entries in disjoint 8x8 tiles
-        // before the second pass reads any intermediate value.
+        }
+    }
+
+    // SAFETY: The caller checked AVX2, the coefficient length and shift.
+    // The first pass fills all N*N entries in disjoint 8x8 tiles before
+    // the second pass reads any intermediate value.
+    unsafe {
         let mut tmp = std::mem::MaybeUninit::<[[i32; N]; N]>::uninit();
-        pass(coeff, tmp.as_mut_ptr().cast(), 7);
-        pass(
+        pass::<N>(coeff, tmp.as_mut_ptr().cast(), 7, w);
+        pass::<N>(
             tmp.assume_init_ref().as_flattened(),
             coeff.as_mut_ptr(),
             shift,
+            w,
         );
     }
 }

@@ -4,15 +4,15 @@
 
 ## Release assets
 
-Choose the named files under **v0.1.0** on the
-[Releases page](https://github.com/lgdu/libde265-rs/releases).
+These examples use **v0.1.1**. Check the [Releases page](https://github.com/lgdu/libde265-rs/releases)
+for availability. For v0.1.0, use [the matching instructions](https://github.com/lgdu/libde265-rs/blob/v0.1.0/docs/RELEASE.md).
 The SDKs target Linux with glibc. Use `uname -m` to select the CPU.
 
 | File | Contents |
 | --- | --- |
-| `libde265-rs-0.1.0-source.tar.gz` | Corresponding source for both SDKs, CLI source, build scripts, examples and tests |
-| `libde265-rs-0.1.0-linux-x86_64-gnu-sdk.tar.gz` | x86-64 dynamic SDK |
-| `libde265-rs-0.1.0-linux-aarch64-gnu-sdk.tar.gz` | Little-endian ARM64 dynamic SDK |
+| `libde265-rs-0.1.1-source.tar.gz` | Corresponding source for both SDKs, CLI source, build scripts, examples and tests |
+| `libde265-rs-0.1.1-linux-x86_64-gnu-sdk.tar.gz` | x86-64 dynamic SDK |
+| `libde265-rs-0.1.1-linux-aarch64-gnu-sdk.tar.gz` | Little-endian ARM64 dynamic SDK |
 | `SHA256SUMS` | SHA-256 digests of the three archives |
 
 The SDKs include the shared library, headers, pkg-config and CMake files,
@@ -32,7 +32,7 @@ before trusting the checksums. On the target machine run
 ```sh
 set -eu
 sha256sum --strict --check SHA256SUMS
-base=libde265-rs-0.1.0
+base=libde265-rs-0.1.1
 sdk="$PWD/$base-linux-$(uname -m)-gnu-sdk"
 tar -xzf "$base-source.tar.gz"
 tar -xzf "$sdk.tar.gz"
@@ -75,7 +75,9 @@ python3 -B tools/public/package.py --arch "$(uname -m)" ../dist
 The [packager](../tools/public/package.py) checks the source manifest
 and reads the workspace version. It builds from a fresh extraction with
 a clean Cargo environment, Release optimizations, default SIMD, no PGO
-and mapped source paths. It then extracts the SDK, verifies the ELF
+and mapped source paths. For x86-64 it uses GNU `nm` and `objdump` to check
+that the two large inverse transforms contain inline AVX2 multiply-adds
+without calls to AVX2 intrinsic wrappers. It then extracts the SDK, verifies the ELF
 architecture, dependencies and SONAME, and exercises the installed
 library through pkg-config, C, C++ and CMake. Check `BUILD.txt` in the
 SDK for the compiler, required symbol versions and matching source digest.
@@ -104,7 +106,7 @@ The workflow builds from `main` before the tag is created.
 
 ```sh
 set -eu
-revision=$(gh api repos/lgdu/libde265-rs/commits/v0.1.0 --jq .sha)
+revision=$(gh api repos/lgdu/libde265-rs/commits/v0.1.1 --jq .sha)
 test "${#revision}" -eq 40
 for file in SHA256SUMS ./*.tar.gz; do
   gh attestation verify "$file" --repo lgdu/libde265-rs \
@@ -153,7 +155,7 @@ Preserve symlinks and keep separate directories for each architecture
 and build. The following assumes a new destination.
 
 ```sh
-prefix="$HOME/.local/opt/libde265-rs/0.1.0-$(uname -m)-trial"
+prefix="$HOME/.local/opt/libde265-rs/0.1.1-$(uname -m)-trial"
 mkdir -p "$(dirname "$prefix")"
 mkdir "$prefix" && cp -a "$sdk/." "$prefix/"
 ```

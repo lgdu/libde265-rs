@@ -277,4 +277,4 @@ static gboolean register_decoder(GstPlugin *plugin) {
 }
 
 GST_PLUGIN_DEFINE(GST_VERSION_MAJOR, GST_VERSION_MINOR, de265sdk, "libde265 SDK decoder",
-                  register_decoder, "0.1.0", "LGPL", PACKAGE, "https://github.com/lgdu/libde265-rs")
+                  register_decoder, "0.1.1", "LGPL", PACKAGE, "https://github.com/lgdu/libde265-rs")
