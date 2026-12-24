@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 390" width="960" height="390" role="img" aria-labelledby="title desc">
+<!-- SPDX-License-Identifier: LGPL-3.0-or-later -->
+<title id="title">Whole-image speedup by photo</title>
+<desc id="desc">Each point compares medians from six rounds on one host. The horizontal line marks parity.</desc>
+<style>
+text{font:19px system-ui,sans-serif;fill:#182b3b;font-variant-numeric:tabular-nums}
+.bg{fill:#f6f8fa}.rule{stroke:#d0dae3}.zero{stroke:#586879;stroke-width:2}
+.cut{stroke:#fff;stroke-width:2}
+.title{font-weight:700;font-size:24px}.num{font-weight:700;font-size:21px}
+.small{font-size:16px;fill:#4d6074}.meta{font-size:17px;fill:#4d6074}
+.arm{fill:#007968}.x86{fill:#435dc2}.more{fill:#ad481c}
+@media (prefers-color-scheme:dark){
+text{fill:#edf2f8}.bg{fill:#161b22}.rule{stroke:#364555}.zero{stroke:#b1bdd0}
+.small,.meta{fill:#b5c3d5}.arm{fill:#49d3b8}.x86{fill:#96acff}.more{fill:#ffad7b}
+}</style>
+<rect width="960" height="390" rx="14" class="bg"/>
+<text x="26" y="39" class="title" text-anchor="start">Whole-image speedup</text>
+<text x="934" y="38" class="meta" text-anchor="end">libheif 1.18.0   ·   Rust 86302fb vs libde265 v1.1.3</text>
+<circle cx="36" cy="77" r="7" class="arm"/>
+<text x="52" y="83" class="" text-anchor="start">ARM64</text>
+<rect x="159" y="70" width="14" height="14" class="x86"/>
+<text x="181" y="83" class="" text-anchor="start">x86-64</text>
+<text x="934" y="82" class="meta" text-anchor="end">1× = upstream speed</text>
+<path d="M72 339H934" class="rule"/>
+<text x="63" y="345" class="small" text-anchor="end">0×</text>
+<path d="M72 286.5H934" class="rule"/>
+<text x="63" y="292.5" class="small" text-anchor="end">0.5×</text>
+<path d="M72 234H934" class="zero" stroke-dasharray="5 5"/>
+<text x="63" y="240" class="small" text-anchor="end">1×</text>
+<path d="M72 181.5H934" class="rule"/>
+<text x="63" y="187.5" class="small" text-anchor="end">1.5×</text>
+<path d="M72 129H934" class="rule"/>
+<text x="63" y="135" class="small" text-anchor="end">2×</text>
+<text x="93" y="368" class="small" text-anchor="middle">P01</text>
+<circle cx="87" cy="172.25" r="6" class="arm"/>
+<rect x="94" y="208.35" width="10" height="10" class="x86"/>
+<text x="134" y="368" class="small" text-anchor="middle">P02</text>
+<circle cx="128" cy="148.21" r="6" class="arm"/>
+<rect x="135" y="206.09" width="10" height="10" class="x86"/>
+<text x="175" y="368" class="small" text-anchor="middle">P03</text>
+<circle cx="169" cy="163.85" r="6" class="arm"/>
+<rect x="176" y="211.02" width="10" height="10" class="x86"/>
+<text x="216" y="368" class="small" text-anchor="middle">P04</text>
+<circle cx="210" cy="175.88" r="6" class="arm"/>
+<rect x="217" y="210.78" width="10" height="10" class="x86"/>
+<text x="257" y="368" class="small" text-anchor="middle">P05</text>
+<circle cx="251" cy="171.68" r="6" class="arm"/>
+<rect x="258" y="220.82" width="10" height="10" class="x86"/>
+<text x="298" y="368" class="small" text-anchor="middle">P06</text>
+<circle cx="292" cy="152.84" r="6" class="arm"/>
+<rect x="299" y="193.07" width="10" height="10" class="x86"/>
+<text x="339" y="368" class="small" text-anchor="middle">P07</text>
+<circle cx="333" cy="167.81" r="6" class="arm"/>
+<rect x="340" y="207.79" width="10" height="10" class="x86"/>
+<text x="380" y="368" class="small" text-anchor="middle">P08</text>
+<circle cx="374" cy="171.75" r="6" class="arm"/>
+<rect x="381" y="189.28" width="10" height="10" class="x86"/>
+<text x="421" y="368" class="small" text-anchor="middle">P09</text>
+<circle cx="415" cy="160.64" r="6" class="arm"/>
+<rect x="422" y="182.21" width="10" height="10" class="x86"/>
+<text x="462" y="368" class="small" text-anchor="middle">P10</text>
+<circle cx="456" cy="124.53" r="6" class="arm"/>
+<rect x="463" y="136.85" width="10" height="10" class="x86"/>
+<text x="503" y="368" class="small" text-anchor="middle">P11</text>
+<circle cx="497" cy="177.79" r="6" class="arm"/>
+<rect x="504" y="206.98" width="10" height="10" class="x86"/>
+<text x="544" y="368" class="small" text-anchor="middle">P12</text>
+<circle cx="538" cy="176.08" r="6" class="arm"/>
+<rect x="545" y="211.62" width="10" height="10" class="x86"/>
+<text x="585" y="368" class="small" text-anchor="middle">P13</text>
+<circle cx="579" cy="171.74" r="6" class="arm"/>
+<rect x="586" y="202.81" width="10" height="10" class="x86"/>
+<text x="626" y="368" class="small" text-anchor="middle">P14</text>
+<circle cx="620" cy="128.94" r="6" class="arm"/>
+<rect x="627" y="201.89" width="10" height="10" class="x86"/>
+<text x="667" y="368" class="small" text-anchor="middle">P15</text>
+<circle cx="661" cy="135.75" r="6" class="arm"/>
+<rect x="668" y="205.54" width="10" height="10" class="x86"/>
+<text x="708" y="368" class="small" text-anchor="middle">P16</text>
+<circle cx="702" cy="158.85" r="6" class="arm"/>
+<rect x="709" y="190.17" width="10" height="10" class="x86"/>
+<text x="749" y="368" class="small" text-anchor="middle">P17</text>
+<circle cx="743" cy="167.79" r="6" class="arm"/>
+<rect x="750" y="198.80" width="10" height="10" class="x86"/>
+<text x="790" y="368" class="small" text-anchor="middle">P18</text>
+<circle cx="784" cy="190.79" r="6" class="arm"/>
+<rect x="791" y="210.70" width="10" height="10" class="x86"/>
+<text x="831" y="368" class="small" text-anchor="middle">P19</text>
+<circle cx="825" cy="158.49" r="6" class="arm"/>
+<rect x="832" y="185.54" width="10" height="10" class="x86"/>
+<text x="872" y="368" class="small" text-anchor="middle">P20</text>
+<circle cx="866" cy="143.68" r="6" class="arm"/>
+<rect x="873" y="175.85" width="10" height="10" class="x86"/>
+<text x="913" y="368" class="small" text-anchor="middle">P21</text>
+<circle cx="907" cy="179.46" r="6" class="arm"/>
+<rect x="914" y="197.96" width="10" height="10" class="x86"/>
+</svg>

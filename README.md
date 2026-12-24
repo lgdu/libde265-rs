@@ -1,27 +1,49 @@
 # libde265-rs
 
-An independent Rust port of the [libde265 v1.1.3](https://github.com/strukturag/libde265/tree/ba62bf4cfb3242f3bf0a45617ff09e35236e4d82) HEVC decoder. It decodes HEIC and HIF photos through unmodified libheif and supports HEVC video decoding.
+**HEVC decoding in Rust with the libde265 C ABI.** Decode HEIC/HIF photos through unmodified libheif and HEVC video through the library or CLI. Independently maintained, based on [libde265 v1.1.3](https://github.com/strukturag/libde265/tree/ba62bf4cfb3242f3bf0a45617ff09e35236e4d82).
 
-[简体中文](README.zh-CN.md) · [CLI and Rust examples](docs/USAGE.md) · [C API](docs/C-API.md) · [Installation and rollback](docs/RELEASE.md) · [Contributing](CONTRIBUTING.md)
+[简体中文](README.zh-CN.md) · [Quick start](#quick-start) · [Performance](#performance) · [C API](docs/C-API.md) · [CLI and Rust examples](docs/USAGE.md) · [Contributing](CONTRIBUTING.md)
 
-**[v0.1.0](https://github.com/lgdu/libde265-rs/releases)** · [Source and dynamic SDKs](docs/RELEASE.md#release-assets) for glibc Linux on x86-64 and little-endian ARM64. Build the CLI from source or use the SDK with a C or C++ application.
-
-The shared library exports all 56 public C functions and uses the SONAME `libde265.so.0`. The C API, pkg-config and CMake report `1.1.3` for compatibility with upstream. Identify the Rust build by its package version and SHA-256 digest.
+**[Download v0.1.0](https://github.com/lgdu/libde265-rs/releases/tag/v0.1.0)** · [Source and dynamic SDKs](docs/RELEASE.md#release-assets) for Linux (glibc, x86-64 or ARM64 LE) · [Install and roll back](docs/RELEASE.md)
 
 ## Performance
 
-**Historical photo benchmark · Rust `86302fb` vs upstream libde265 v1.1.3.** Each ratio is the geometric mean across the same 21 HEIC/HIF primary images from phones, tablets and cameras. For each photo we divided the upstream median time by the Rust median time over six interleaved rounds. These measurements apply to `86302fb` only and predate the fixes in `5d0fc6a`.
+On **21 HEIC/HIF photos** from phones, tablets and cameras, switching libheif’s decoder from upstream to Rust gave a geometric mean whole-image speedup of **1.680× on ARM64** and **1.288× on x86-64**.
 
-| Work measured | ARM64 | x86-64 |
-| --- | ---: | ---: |
-| Single-threaded HEVC, complete NAL units submitted directly, 0 workers | **3.150×** | **2.234×** |
-| Whole image through unmodified libheif 1.18.0, default Grid parallelism | **1.680×** | **1.288×** |
+**Historical benchmark** · Rust `86302fb` vs libde265 v1.1.3. The measurements predate the fixes in `5d0fc6a` and do not measure the v0.1.0 release.
 
-The first path uses pre-extracted data. The second starts with an in-memory file and includes parsing and image assembly, with up to four Grid tiles in parallel. Each comparison used the same Linux host and standard Release builds with SIMD enabled and no PGO. ARM64 used two Neoverse N1 cores. The x86-64 host used a Xeon 6982P-C with two cores and four logical CPUs.
+![Direct HEVC speedup over upstream was 3.150× on ARM64 and 2.234× on x86-64. Whole-image speedup was 1.680× and 1.288×.](docs/benchmarks/speedup.svg)
 
-Whole-image peak RSS increased by **1.26%** on ARM64 and **0.62%** on x86-64 relative to upstream. Direct ARM64 decoding was **0.62% slower** than the earlier Rust build `d02c354`. Swapping libraries preserved visible pixels on each host. Across hosts, 13 of 21 whole-image hashes differed even with upstream. The cause remains unresolved.
+- **Direct HEVC** measures single-threaded decoding of pre-extracted NAL units with zero workers. It includes creating and freeing each tile decoder.
+- **Whole image** starts with a file in memory. Unmodified libheif 1.18.0 parses the container, decodes up to four Grid tiles in parallel and assembles the image at native bit depth and chroma. Disk I/O and RGB export are outside the timer.
 
-[Method, results and limits](docs/BENCHMARKS.md) · [All rounds](docs/benchmarks/rounds.csv) · [Retests](docs/benchmarks/rechecks.csv) · [Recompute offline](docs/BENCHMARKS.md#recompute-offline)
+### Peak memory
+
+Direct decoding used less peak resident memory on all 21 photos on both hosts. With libheif assembling the image, only 2 of 21 photos on each host used less. The geometric mean of whole-process peak RSS rose slightly.
+
+![Direct peak RSS fell 23.81% on ARM64 and 19.91% on x86-64. Whole-image peak RSS rose 1.26% and 0.62%.](docs/benchmarks/peak-rss.svg)
+
+<details>
+<summary><strong>All 21 photos, the numbers behind the charts and test conditions</strong></summary>
+
+Each pair below represents one photo. Median whole-image decode time was lower than upstream for every photo on both machines. The photo IDs match the [original timings](docs/benchmarks/rounds.csv).
+
+![Whole-image speedups by photo, ranging from 1.411× to 2.043× on ARM64 and 1.078× to 1.878× on x86-64.](docs/benchmarks/by-photo.svg)
+
+| Measurement | CPU | Speedup | Peak RSS change |
+| --- | --- | ---: | ---: |
+| Direct HEVC | ARM64 | 3.150× | −23.81% |
+| Direct HEVC | x86-64 | 2.234× | −19.91% |
+| Whole image | ARM64 | 1.680× | +1.26% |
+| Whole image | x86-64 | 1.288× | +0.62% |
+
+For each photo we divided the upstream median time by the Rust median time over six interleaved rounds, then took the geometric mean of the 21 ratios. For peak RSS the ratio is Rust divided by upstream. Both Linux hosts used standard Release builds with SIMD enabled and no PGO. ARM64 used two Neoverse N1 cores. The Xeon 6982P-C had two cores and four logical CPUs.
+
+</details>
+
+**Limits and regressions.** Direct ARM64 decoding was 0.62% slower than the earlier Rust build `d02c354`. Swapping libraries preserved visible pixels on each host. Across hosts, 13 of 21 whole-image hashes differed even with upstream. The cause remains unresolved.
+
+[Benchmark report](docs/BENCHMARKS.md) · [All rounds](docs/benchmarks/rounds.csv) · [Independent retests](docs/benchmarks/rechecks.csv) · [Rebuild the charts offline](docs/BENCHMARKS.md#recompute-offline)
 
 ## Quick start
 
@@ -38,6 +60,8 @@ Expect six 94×66 frames in `yuv420p10le` format, totaling 111,672 bytes. The CL
 With a C compiler, pkg-config, ldd and cmp installed on Linux, run [`sh tools/check-public.sh`](tools/check-public.sh) for an offline comparison of CLI and C output. Decoding runs on the calling thread by default. The decoder automatically selects SSE4.1, AVX2, NEON or scalar code where applicable. Standard Release builds need no PGO.
 
 ## C API
+
+The shared library exports all 56 public C functions and uses the SONAME `libde265.so.0`. The C API, pkg-config and CMake report `1.1.3` for compatibility. Use the package version and SHA-256 digest to identify the Rust build.
 
 Build the included [C example](crates/de265-ffi/examples/decode.c) with pkg-config and decode the same complete sample.
 

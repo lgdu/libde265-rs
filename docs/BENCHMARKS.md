@@ -43,8 +43,19 @@ change means greater peak memory usage.
 | D | x86-64 | 296.13 | 229.99 | **1.288×** | 1.078–1.878× | 84.84 | 85.36 | +0.62% |
 
 All 21 images had lower median wall time than upstream in each comparison.
-Direct decoder memory savings did not carry through to the entire process
-when libheif assembled a photo.
+Each pair of markers below compares the same input on two machines.
+The labels P01–P21 correspond to the photo IDs in the timing data.
+
+![Per-photo whole-image speedups over upstream for 21 photos on ARM64 and x86-64](benchmarks/by-photo.svg)
+
+### Peak process memory
+
+Direct decoding used less peak RSS than upstream on all 21 photos on each
+host. When libheif assembled a whole image, only two photos on each host
+used less. The measurements include all resident memory in the process,
+so they cannot tell us how much a particular component allocated.
+
+![Peak RSS relative to upstream fell for direct decoding and rose slightly for whole images on both hosts](benchmarks/peak-rss.svg)
 
 ## Regressions relative to the earlier Rust build
 
@@ -116,7 +127,7 @@ separate from the full sample. They cannot identify the cause of a change.
 use stable anonymous photo IDs. Each row records one process, with library
 order preserved within each round. Wall and CPU time are in nanoseconds,
 peak RSS is in KiB and the last two columns count voluntary and involuntary
-context switches. The tables and chart can be recomputed from these data.
+context switches. The tables and charts can be recomputed from these data.
 Repeating the decoding and pixel checks requires the original photos and
 historical builds, which are excluded from this snapshot.
 
@@ -130,5 +141,5 @@ python3 benchmarks/recompute.py --svg
 ```
 
 The first command prints the table rows. The second verifies photo
-coverage, balanced orders, table values and the chart. The last
-regenerates the SVG.
+coverage, balanced orders, report values, the three SVGs and the numeric
+tables in both READMEs. The last regenerates all three charts.

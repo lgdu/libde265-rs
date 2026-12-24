@@ -1,27 +1,49 @@
 # libde265-rs
 
-Rust 实现的 HEVC 解码器，直接移植自 [libde265 v1.1.3](https://github.com/strukturag/libde265/tree/ba62bf4cfb3242f3bf0a45617ff09e35236e4d82)。主要用于通过未修改的 libheif 解码 HEIC/HIF 照片，也可解码 HEVC 视频。项目独立维护。
+**兼容 libde265 C ABI 的 Rust HEVC 解码器。** 支持通过未经修改的 libheif 解码 HEIC/HIF 照片，也可用动态库或命令行工具解码 HEVC 视频。本项目独立维护，移植自 [libde265 v1.1.3](https://github.com/strukturag/libde265/tree/ba62bf4cfb3242f3bf0a45617ff09e35236e4d82)。
 
-[English](README.md) · [命令行和 Rust 示例](docs/USAGE.md) · [C 接口](docs/C-API.md) · [安装与回退](docs/RELEASE.zh-CN.md) · [贡献指南](CONTRIBUTING.md)
+[English](README.md) · [快速开始](#快速开始) · [性能](#性能) · [C 接口](docs/C-API.md) · [命令行和 Rust 示例](docs/USAGE.md) · [贡献指南](CONTRIBUTING.md)
 
-**[v0.1.0](https://github.com/lgdu/libde265-rs/releases)** · [源码和动态 SDK](docs/RELEASE.zh-CN.md#选择文件)面向使用 glibc 的 Linux x86-64 和小端 ARM64。命令行工具可从源码构建，C/C++ 应用可直接使用 SDK。
-
-动态库导出全部 56 个公开 C 函数，SONAME 为 `libde265.so.0`。为兼容上游，C 接口、pkg-config 和 CMake 仍报告 `1.1.3`。请用软件包版本和 SHA-256 摘要识别 Rust 构建。
+**[下载 v0.1.0](https://github.com/lgdu/libde265-rs/releases/tag/v0.1.0)** · [源码和动态 SDK](docs/RELEASE.zh-CN.md#选择文件)面向采用 glibc 的 Linux x86-64 和小端 ARM64 · [安装与回退](docs/RELEASE.zh-CN.md)
 
 ## 性能
 
-**历史照片基准 · Rust `86302fb` 对比上游 libde265 v1.1.3。** 两种路径使用同一组手机、平板和相机拍摄的 21 张 HEIC/HIF 主图。每张照片交错测量六轮，以上游耗时中位数除以 Rust 耗时中位数，再对 21 张照片的加速比取等权几何平均。结果仅对应 `86302fb`，测量早于 `5d0fc6a` 的修复。
+在手机、平板和相机拍摄的 **21 张 HEIC/HIF 主图** 上，将 libheif 的解码器从上游版本换为 Rust 版本后，整图解码的几何平均加速比为 **ARM64 1.680×、x86-64 1.288×**。
 
-| 测量范围 | ARM64 | x86-64 |
-| --- | ---: | ---: |
-| 单线程纯 HEVC 解码，直接提交完整 NAL，0 个工作线程 | **3.150×** | **2.234×** |
-| 未经修改的 libheif 1.18.0 整图解码，默认 Grid 并行 | **1.680×** | **1.288×** |
+**历史基准** · Rust `86302fb` 对比上游 libde265 v1.1.3。测量早于 `5d0fc6a` 的修复，未对 v0.1.0 发布包重新测速。
 
-第一项使用预先提取的数据。第二项从内存中的完整文件开始，包含容器解析和图像拼接，最多并行处理四个 Grid 图块。每组均在同一台 Linux 主机上对照，使用普通 Release、正常启用 SIMD、无 PGO。两台机器分别为双核 Neoverse N1 和双核四逻辑 CPU 的 Xeon 6982P-C。
+![相对上游，ARM64 和 x86-64 的单线程纯 HEVC 解码加速比分别为 3.150× 和 2.234×，整图解码分别为 1.680× 和 1.288×。](docs/benchmarks/speedup.svg)
 
-相对上游，整图峰值 RSS 在 ARM64 和 x86-64 上分别增加 **1.26%** 和 **0.62%**。相对较早的 Rust 版本 `d02c354`，ARM64 纯解码速度下降 **0.62%**。同机换库前后可见像素一致。跨机器比较时，21 张中有 13 张整图摘要不同，上游也有相同现象，原因尚未确定。
+- **纯 HEVC 解码（Direct HEVC）**　直接提交预先提取的完整 NAL，0 个工作线程，计入每个图块解码器的创建和销毁。
+- **整图解码（Whole image）**　从内存中的完整文件开始，由未经修改的 libheif 1.18.0 解析容器，按默认设置最多并行解码四个 Grid 图块，再以原生位深和色度格式拼图。计时不含磁盘读取和 RGB 导出。
 
-[方法、结果与适用范围](docs/BENCHMARKS.md) · [全部逐轮数据](docs/benchmarks/rounds.csv) · [独立复测](docs/benchmarks/rechecks.csv) · [离线复算](docs/BENCHMARKS.md#recompute-offline)
+### 峰值内存
+
+在两台机器上，纯解码的 21 张照片逐张峰值驻留内存（RSS）都低于上游。经 libheif 拼成整图后，两台机器各只有 2 张低于上游，进程峰值 RSS 的几何平均略有增加。
+
+![相对上游，ARM64 和 x86-64 的纯解码峰值 RSS 分别降低 23.81% 和 19.91%，整图峰值 RSS 分别增加 1.26% 和 0.62%。](docs/benchmarks/peak-rss.svg)
+
+<details>
+<summary><strong>展开 21 张照片的逐图结果、数据表与测试条件</strong></summary>
+
+每对标记对应一张照片。两台机器上，21 张照片的整图解码耗时中位数均低于上游。图中编号与[原始计时数据](docs/benchmarks/rounds.csv)一致。
+
+![整图解码逐图加速比范围，ARM64 为 1.411× 至 2.043×，x86-64 为 1.078× 至 1.878×。](docs/benchmarks/by-photo.svg)
+
+| 测量范围 | 架构 | 加速比 | 峰值 RSS 变化 |
+| --- | --- | ---: | ---: |
+| 纯 HEVC 解码 | ARM64 | 3.150× | −23.81% |
+| 纯 HEVC 解码 | x86-64 | 2.234× | −19.91% |
+| 整图解码 | ARM64 | 1.680× | +1.26% |
+| 整图解码 | x86-64 | 1.288× | +0.62% |
+
+每张照片交错测量六轮，以上游耗时中位数除以 Rust 耗时中位数，再对 21 张照片的比值取等权几何平均。峰值 RSS 的比值则用 Rust 除以上游。两台 Linux 主机均使用普通 Release、启用 SIMD、无 PGO。ARM64 使用双核 Neoverse N1，x86-64 使用双核四逻辑 CPU 的 Xeon 6982P-C。
+
+</details>
+
+**适用范围与回退。** 相对较早的 Rust 版本 `d02c354`，ARM64 纯解码速度下降 0.62%。同机换库前后可见像素一致。跨机器比较时，21 张中有 13 张整图摘要不同，上游也有相同现象，原因尚未确定。
+
+[基准报告](docs/BENCHMARKS.md) · [全部逐轮数据](docs/benchmarks/rounds.csv) · [独立复测](docs/benchmarks/rechecks.csv) · [离线复算与绘图](docs/BENCHMARKS.md#recompute-offline)
 
 ## 快速开始
 
@@ -38,6 +60,8 @@ echo "fe72f82499d563653fb5a4cd1c3ed1fba9f0b9c043f50751c1f4bfbb2eb73226  target/m
 Linux 上装有 C 编译器、pkg-config、ldd 和 cmp 时，执行 [`sh tools/check-public.sh`](tools/check-public.sh) 可离线核对 CLI 和 C 客户端输出。默认使用调用线程解码，自动选择适用的 SSE4.1、AVX2、NEON 或标量实现。普通 Release 构建不需要 PGO。
 
 ## 使用 C 接口
+
+动态库的 SONAME 为 `libde265.so.0`，导出全部 56 个公开 C 函数。为兼容上游，C 接口、pkg-config 和 CMake 仍报告 `1.1.3`。请用软件包版本和 SHA-256 摘要识别 Rust 构建。
 
 使用 pkg-config 编译随附的 [C 示例](crates/de265-ffi/examples/decode.c)，并对同一份完整输入进行解码。
 
