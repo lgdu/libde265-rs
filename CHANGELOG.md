@@ -1,6 +1,17 @@
 # Changelog
 
-## 0.1.1 (unreleased)
+## 0.1.2 (unreleased)
+
+- Restore inline AVX2 arithmetic in both passes of the 8×8 inverse
+  transform on Rust 1.85.0. Keep the byte shuffle in the x86 motion
+  filter inside the function with the required CPU features.
+- Inspect the packaged shared library on x86-64 and ARM64 for out-of-line
+  SIMD intrinsics. Check instructions in the transform and motion kernels.
+- Retain Rust 1.85, runtime CPU selection and the libde265 v1.1.3 C ABI.
+  See the [same-host results](docs/BENCHMARKS.md#comparison-with-v011) for
+  comparisons against the published v0.1.1 SDKs.
+
+## 0.1.1 (2026-12-24)
 
 - Fix slow x86-64 decoding in the 16×16 and 32×32 AVX2 inverse
   transforms built with Rust 1.85.0. Both directions now use a private
@@ -8,7 +19,7 @@
   the resulting instructions. CPU detection and scalar fallback are unchanged.
 - Keep Rust 1.85 as the minimum supported version, the `libde265.so.0`
   SONAME and the upstream C version `1.1.3`.
-- See the [candidate photo measurements](docs/BENCHMARKS.md) for the direct
+- See the [v0.1.1 candidate photo measurements](docs/BENCHMARKS.md#comparison-with-v010) for the direct
   HEVC and libheif 1.23.7 comparisons, including the v0.1.0 regression.
 
 ## 0.1.0

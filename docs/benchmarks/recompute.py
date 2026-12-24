@@ -1,21 +1,26 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: LGPL-3.0-or-later
-"""Recompute v0.1.1, v0.1.0 and historical HEVC and libheif comparisons from anonymous timings."""
+"""Recompute v0.1.2, v0.1.1, v0.1.0 and historical HEVC and libheif comparisons from anonymous timings."""
 
 import argparse
 import csv
 from collections import defaultdict
 from itertools import permutations, product
-from math import ceil
 from pathlib import Path
 from statistics import geometric_mean, median
 
 HERE = Path(__file__).resolve().parent
-LIBRARIES = ("v1.1.3", "v0.1.0", "v0.1.1")
-PUBLISHED = ("v1.1.3", "86302fb", "v0.1.0")
+LIBRARIES = ("v1.1.3", "v0.1.1", "v0.1.2")
+V011 = ("v1.1.3", "v0.1.0", "v0.1.1")
+V010 = ("v1.1.3", "86302fb", "v0.1.0")
 HISTORICAL = ("v1.1.3", "d02c354", "86302fb")
-CASES = tuple(product(("A", "D"), ("ARM64", "x86-64")))
+ARCHES = ("ARM64", "x86-64")
+CASES = tuple(product(("A", "D"), ARCHES))
+CURRENT = tuple(product(("A", "C", "D"), ARCHES))
 PHOTOS = [f"P{i:02}" for i in range(1, 22)]
+# Each selected photo must have both paths and all six orders on its host.
+RECHECKS = {"ARM64": ("P01", "P02", "P04", "P05", "P12", "P13", "P14"), "x86-64": ("P21",)}
+V011_RECHECKS = {"ARM64": ("P02", "P15"), "x86-64": ("P21",)}
 FOLLOW_UP = ["P03", "P09", "P18", "P19"]
 ARM_ONLY = ["P01", "P13", "P17"]
 
@@ -55,19 +60,20 @@ def summarize(data, case, photos):
 
 
 def change(ratio):
-    return f"{ratio - 1:+.2%}".replace("-", "−")
+    value = f"{ratio - 1:+.2%}"
+    return "0.00%" if value in ("-0.00%", "+0.00%") else value.replace("-", "−")
 
 
-def tables(main, repeat=None):
+def tables(main, repeat=None, cases=CASES):
     upstream, earlier, latest = main[CASES[0], PHOTOS[0]]
-    for case in CASES:
+    for case in cases:
         path, arch = case
         (up, _, rss_up), _, (rust, _, rss) = summarize(main, case, PHOTOS)
         ratios = [main[case, p][upstream][0] / main[case, p][latest][0] for p in PHOTOS]
         yield (f"| {path} | {arch} | {up:.2f} | {rust:.2f} | **{up/rust:.3f}×** "
                f"| {min(ratios):.3f}–{max(ratios):.3f}× | {rss_up:.2f} | {rss:.2f} "
                f"| {change(rss/rss_up)} |")
-    for case in CASES:
+    for case in cases:
         path, arch = case
         _, (prev, cpu_prev, _), (rust, cpu, _) = summarize(main, case, PHOTOS)
         faster = sum(main[case, p][earlier][0] > main[case, p][latest][0] for p in PHOTOS)
@@ -87,10 +93,17 @@ def tables(main, repeat=None):
             yield f"| {group} | {path} | {arch} | {speeds[0]} | {speeds[1]} |"
 
 
-def candidate_recheck(main):
-    cases = [(case, p) for case in CASES
-             for p in (("P02", "P15") if case[1] == "ARM64" else ("P21",))]
-    repeat = read("v0.1.1-recheck.csv", set(cases))
+def candidate_recheck(main, selected, *, serial=False):
+    libraries = tuple(main[CASES[0], PHOTOS[0]])
+    filename = f"{libraries[-1]}-serial-recheck.csv" if serial else f"{libraries[-1]}-recheck.csv"
+    if not any(selected.values()) or not selected.keys() <= set(ARCHES):
+        raise ValueError(f"Check selected hosts and photos for {filename}")
+    for photos in selected.values():
+        if len(photos) != len(set(photos)) or not set(photos) <= set(PHOTOS):
+            raise ValueError(f"Duplicate or unknown photo selected for {filename}")
+    modes = (("C", "ARM64"),) if serial else CASES
+    cases = [(case, p) for case in modes for p in selected.get(case[1], ())]
+    repeat = read(filename, set(cases), libraries)
     for case, photo in cases:
         row = f"| {case[0]} | {case[1]} | {photo} |"
         for data in (main, repeat):
@@ -137,144 +150,195 @@ def label(x, y, text, style="", anchor="start"):
     return f'<text x="{x}" y="{y}" class="{style}" text-anchor="{anchor}">{text}</text>'
 
 
-def comparison(main, memory=False):
-    """Four separate within-host comparisons on a shared linear scale."""
+# The codes also identify the three paths in the CSVs. Older studies only have A and D.
+NAMES = {
+    "A": ("Direct HEVC", "纯 HEVC"),
+    "C": ("Serial Grid", "串行 Grid"),
+    "D": ("Default Grid", "默认并行 Grid"),
+}
+SUBTITLES = {
+    "A": ("0 workers · serial tiles", "0 工作线程，逐块解码"),
+    "C": ("libheif · 1 tile at a time", "libheif 逐块解码整图"),
+    "D": ("Up to 4 tiles in parallel", "libheif 最多 4 块并行"),
+}
+
+
+def comparison(main, zh, memory=False):
+    """One scale for both hosts. Each row compares two libraries in the same mode."""
     if memory:
-        title = "Peak RSS change"
-        desc = "Relative to upstream. Bars to the left of zero indicate lower process memory use."
-        ticks = [(-25, "−25%"), (-15, "−15%"), (-5, "−5%"), (0, "0"), (5, "+5%")]
-        origin, unit = 590, 11
+        title = ("Peak process memory", "进程峰值内存")[zh]
+        desc = ("Left of zero means lower peak RSS than upstream.", "向左表示峰值 RSS 低于上游。")[zh]
+        legend = ("Peak RSS · upstream → RC (MiB)", "峰值 RSS · 上游 → 候选版（MiB）")[zh]
+        ticks = [(-25, "−25%"), (-15, "−15%"), (-5, "−5%"), (0, "0")]
+        start, unit, ref = 193, 7.3, 0
     else:
-        title = "Relative decode speed"
-        desc = "Longer bars indicate faster decoding. The dashed line marks upstream performance."
-        ticks = [(0, "0"), (1, "1×"), (2, "2×"), (3, "3×")]
-        origin, unit = 315, 105
+        title = ("Decode speed and time per photo", "解码速度与单张耗时")[zh]
+        desc = ("Each bar compares speed with upstream in the same mode. The dashed line marks 1×.",
+                "每条柱形表示相同模式下相对上游的速度。虚线为上游基准 1×。")[zh]
+        legend = ("Wall time · upstream → RC (ms)", "实际耗时 · 上游 → 候选版（ms）")[zh]
+        ticks = [(i, f"{i}×") for i in range(4)]
+        start, unit, ref = 0, 70, 1
+
+    items = [
+        label(26, 40, title, "title"),
+        label(934, 39, ("21 photos   ·   v0.1.2 RC vs libde265 v1.1.3",
+                        "21 张主图   ·   v0.1.2 候选版对比 libde265 v1.1.3")[zh], "meta", "end"),
+        '<path d="M26 60H934 M26 137H934 M26 227H934 M26 317H934 M26 407H934 M595 76V392" class="rule"/>',
+        label(26, 94, ("Mode", "解码模式")[zh], "num"),
+        label(26, 121, ("0% = upstream", "0% 表示持平")[zh] if memory else
+              ("1× = upstream", "1× 表示持平")[zh], "small"),
+        label(26, 441, ("Per-photo medians · geometric mean", "逐图取六轮中位数，再算几何平均")[zh], "meta"),
+        label(934, 441, legend, "meta", "end"),
+    ]
+    for i, path in enumerate(NAMES):
+        y = 182 + i * 90
+        items.append(label(26, y - 4, NAMES[path][zh], "num"))
+        items.append(label(26, y + 24, SUBTITLES[path][zh], "meta"))
+
+    def guide(x):
+        # Leave room below each bar for the absolute measurements.
+        return " ".join(f"M{x:g} {top}v47" for top in (139, 229, 319))
+
+    for arch, color, left in zip(ARCHES, ("arm", "x86"), (252, 620)):
+        items.append(label(left, 93, arch, "num " + color))
+        heading = ("RSS Δ", "RSS 变化") if memory else ("Speedup", "加速比")
+        items.append(label(left + 314, 93, heading[zh], "meta", "end"))
+        baseline = left + start + unit * ref
+        for value, text in ticks:
+            x = left + start + value * unit
+            items.append(label(x, 121, text, "small", "middle"))
+            if x != baseline:
+                items.append(f'<path d="{guide(x)}" class="rule"/>')
+        dash = '' if memory else ' stroke-dasharray="4 4"'
+        items.append(f'<path d="{guide(baseline)}" class="zero"{dash}/>')
+        for i, path in enumerate(NAMES):
+            y = 169 + i * 90
+            up, _, rust = summarize(main, (path, arch), PHOTOS)
+            if memory:
+                value = 100 * (rust[2] / up[2] - 1)
+                caption = change(rust[2] / up[2])
+                metric = 2
+            else:
+                value = up[0] / rust[0]
+                caption = f"{value:.3f}×"
+                metric = 0
+            ink = "more" if memory and value > 0 else color
+            x = left + start + min(0, value) * unit
+            width = abs(value) * unit
+            if x < left or x + width > left + 222:
+                raise ValueError("Review chart scale")
+            items.extend([
+                f'<rect x="{x:.2f}" y="{y-11}" width="{width:.2f}" height="22" rx="3" class="{ink}"/>',
+                label(left + 314, y + 7, caption, "num " + ink, "end"),
+                label(left + 314, y + 38, f"{up[metric]:.2f} → {rust[metric]:.2f}", "meta", "end"),
+            ])
+            if not memory and value >= ref:
+                items.append(f'<path d="M{baseline} {y-11}v22" class="cut" stroke-dasharray="4 4"/>')
+    return svg(title, desc, 463, items)
+
+
+def per_photo(main, zh):
+    """Three aligned dot plots. Keep both labels visible even for nearly equal ratios."""
+    title = ("Speed by photo", "逐图解码速度")[zh]
+    desc = ("Each pair shows ARM64 and x86-64 speed relative to libde265 v1.1.3.",
+            "每组数据为 ARM64 和 x86-64 相对 libde265 v1.1.3 的速度。")[zh]
     items = [
         label(26, 39, title, "title"),
-        label(934, 38, "21 photos   ·   v0.1.1 RC vs libde265 v1.1.3", "meta", "end"),
-        '<path d="M26 62H934 M26 199H934" class="rule"/>',
-        label(26, 93, "Path", "small"), label(205, 93, "CPU", "small"),
-        label(756, 93, "Change" if memory else "Speed", "small", "end"),
-        label(934, 93, "Upstream → RC", "small", "end"),
-        label(26, 146, "Direct HEVC", "num"), label(26, 173, "0 workers", "meta"),
-        label(26, 243, "Whole image", "num"), label(26, 270, "libheif 1.23.7", "meta"),
+        label(934, 38, ("v0.1.2 RC   ·   1× = libde265 v1.1.3",
+                        "v0.1.2 候选版   ·   1× = libde265 v1.1.3")[zh], "meta", "end"),
+        '<circle cx="33" cy="74" r="7" class="arm"/>', label(49, 80, "ARM64", "meta arm"),
+        '<rect x="147" y="68" width="12" height="12" class="x86"/>', label(168, 80, "x86-64", "meta x86"),
+        label(934, 80, ("P10 is a single coded image", "P10 为单编码图像，无 Grid 并行")[zh], "meta", "end"),
+        '<path d="M26 99H934 M358 113V819 M649 113V819" class="rule"/>'
     ]
-    for tick, caption in ticks:
-        x = origin + unit * tick
-        items.append(label(x, 93, caption, "small", "middle"))
-        items.append(f'<path d="M{x} 108V285" class="rule"/>')
-    positions = (131, 172, 229, 270)
-    cuts = []
-    for (path, arch), y in zip(CASES, positions):
-        up, _, rust = summarize(main, (path, arch), PHOTOS)
-        if memory:
-            ratio = rust[2] / up[2]
-            value, caption = (ratio - 1) * 100, change(ratio)
-            color = "more" if value > 0 else "arm"
-            times = f"{up[2]:.2f} → {rust[2]:.2f}"
-        else:
-            value = up[0] / rust[0]
-            caption = f"{value:.3f}×"
-            if value > 1:
-                cuts.append(f"M420 {y-11}v22")
-            color = "arm" if arch == "ARM64" else "x86"
-            times = f"{up[0]:.2f} → {rust[0]:.2f}"
-        width = abs(value) * unit
-        x = origin - width if value < 0 else origin
-        if x < 290 or x + width > 660:
-            raise ValueError("Review comparison chart axis limits")
-        items.extend([
-            label(205, y + 6, arch),
-            f'<rect x="{x:.2f}" y="{y-11}" width="{width:.2f}" height="22" rx="2" class="{color}"/>',
-            label(756, y + 7, caption, "num " + color, "end"),
-            label(934, y + 6, times, "meta", "end")
-        ])
-    if memory:
-        items.extend(['<path d="M590 108V285" class="zero"/>',
-                      label(26, 322, "← Lower RSS     /     Higher RSS →", "meta")])
-    else:
-        cuts = " ".join(cuts)
-        items.extend(['<path d="M420 108V285" class="zero" stroke-dasharray="5 5"/>',
-                      f'<path d="{cuts}" class="cut" stroke-dasharray="5 5"/>',
-                      label(26, 322, "1× = upstream speed", "meta")])
-    metric = "peak RSS (MiB)" if memory else "wall time (ms)"
-    items.append(label(934, 322, f"Geometric mean of per-photo medians   ·   {metric}", "meta", "end"))
-    return svg(title, desc, 347, items)
-
-
-def per_photo(main):
-    """Keep the two points for each anonymous ID separate, including near ties."""
-    items = [
-        label(26, 39, "Whole-image relative speed", "title"),
-        label(934, 38, "libheif 1.23.7   ·   v0.1.1 RC vs libde265 v1.1.3", "meta", "end"),
-        '<circle cx="36" cy="77" r="7" class="arm"/>', label(52, 83, "ARM64"),
-        '<rect x="159" y="70" width="14" height="14" class="x86"/>', label(181, 83, "x86-64"),
-        label(934, 82, "1× = upstream speed", "meta", "end"),
-    ]
-    ratios = {(arch, p): row["v1.1.3"][0] / row[LIBRARIES[-1]][0]
-              for ((path, arch), p), row in main.items() if path == "D"}
-    steps = max(2, ceil(max(ratios.values()) * 2))
-    unit = 420 / steps
-    for i in range(steps + 1):
-        tick = i / 2
-        y = 339 - tick * unit
-        line = 'class="zero" stroke-dasharray="5 5"' if tick == 1 else 'class="rule"'
-        items.append(f'<path d="M72 {y:g}H934" {line}/>')
-        items.append(label(63, y + 6, f"{tick:g}×", "small", "end"))
     for i, photo in enumerate(PHOTOS):
-        x = 93 + i * 41
-        items.append(label(x, 368, photo, "small", "middle"))
-        for arch in ("ARM64", "x86-64"):
-            y = 339 - unit * ratios[arch, photo]
-            if arch == "ARM64":
-                items.append(f'<circle cx="{x-6}" cy="{y:.2f}" r="6" class="arm"/>')
-            else:
-                items.append(f'<rect x="{x+1}" y="{y-5:.2f}" width="10" height="10" class="x86"/>')
-    return svg("Whole-image relative speed by photo", "Each point compares medians from six rounds "
-               "on one host. The horizontal line marks parity.", 390, items)
+        y = 188 + 30 * i
+        items.append(label(26, y + 6, photo, "small"))
+        items.append(f'<path d="M26 {y+15}H934" class="rule"/>')
+    for col, path in enumerate(NAMES):
+        left = 87 + col * 291
+        items.append(label(left + 126, 130, NAMES[path][zh], "num", "middle"))
+        for tick in range(6):
+            x = left + tick * 32
+            style = 'class="zero" stroke-dasharray="4 4"' if tick == 1 else 'class="rule"'
+            items.append(f'<path d="M{x} 173V803" {style}/>')
+            items.append(label(x, 160, f"{tick}×", "small", "middle"))
+        items.append(f'<circle cx="{left+194}" cy="154" r="5" class="arm"/>')
+        items.append(f'<rect x="{left+236}" y="149" width="10" height="10" class="x86"/>')
+        for i, photo in enumerate(PHOTOS):
+            y = 188 + i * 30
+            for j, arch in enumerate(ARCHES):
+                row = main[(path, arch), photo]
+                ratio = row["v1.1.3"][0] / row[LIBRARIES[-1]][0]
+                if ratio > 5:
+                    raise ValueError("Review per-photo scale")
+                x = left + ratio * 32
+                if j == 0:
+                    items.append(f'<circle cx="{x:.2f}" cy="{y-5}" r="4.5" class="arm"/>')
+                else:
+                    items.append(f'<rect x="{x-4:.2f}" y="{y+1}" width="8" height="8" class="x86"/>')
+                items.append(label(left + 210 + j * 47, y + 6, f"{ratio:.2f}", "small " + ("arm", "x86")[j], "end"))
+    return svg(title, desc, 826, items)
 
 
-def verify_homepages(main, names):
-    # In the development tree the benchmark directory is one level deeper.
+def homepage_rows(main, zh):
+    for path, arch in CURRENT:
+        up, _, rust = summarize(main, (path, arch), PHOTOS)
+        wins = [sum(main[(path, arch), p][LIBRARIES[-1]][i] < main[(path, arch), p]["v1.1.3"][i]
+                    for p in PHOTOS) for i in (0, 2)]
+        yield (f"| {NAMES[path][zh]} | {arch} | {up[0]/rust[0]:.3f}× | "
+               f"{wins[0]}/21 | {change(rust[2]/up[2])} | {wins[1]}/21 |")
+
+
+def grid_rows(main):
+    for arch in ARCHES:
+        for lib, serial, default in zip(LIBRARIES, summarize(main, ("C", arch), PHOTOS),
+                                        summarize(main, ("D", arch), PHOTOS)):
+            faster = sum(main[("D", arch), p][lib][0] < main[("C", arch), p][lib][0] for p in PHOTOS)
+            yield (f"| {arch} | {lib} | {serial[0]:.2f} | {default[0]:.2f} | {serial[0]/default[0]:.3f}× "
+                   f"| {faster}/21 | {serial[1]:.2f} | {default[1]:.2f} |")
+
+
+def verify_homepages(main, charts):
     docs = HERE.parent
     root = docs.parent.parent if docs.name == "public" else docs.parent
-    for name in ("README.md", "README.zh-CN.md"):
+    for zh, name in enumerate(("README.md", "README.zh-CN.md")):
         text = (root / name).read_text(encoding="utf-8")
-        for chart in names:
+        for chart in charts:
             url = (HERE / chart).relative_to(root).as_posix()
-            if text.count(f"]({url})") != 1:
+            if text.count(f"]({url})") != int((".zh-CN." in chart) == bool(zh)):
                 raise SystemExit(f"Check {url} in {name}")
-        # Both languages retain the same accessible numeric table.
-        labels = ({"A": "Direct HEVC", "D": "Whole image"} if name == "README.md"
-                  else {"A": "纯 HEVC 解码", "D": "整图解码"})
-        for path, arch in CASES:
-            up, _, rust = summarize(main, (path, arch), PHOTOS)
-            wins = [sum(main[(path, arch), p][LIBRARIES[-1]][i] < main[(path, arch), p]["v1.1.3"][i]
-                        for p in PHOTOS) for i in (0, 2)]
-            row = (f"| {labels[path]} | {arch} | {up[0]/rust[0]:.3f}× | "
-                   f"{wins[0]}/21 | {change(rust[2]/up[2])} | {wins[1]}/21 |")
+        for row in homepage_rows(main, zh):
             if text.splitlines().count(row) != 1:
-                raise SystemExit(f"Check {path} / {arch} in {name}")
+                raise SystemExit(f"Check {row} in {name}")
 
 
 def run():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--svg", action="store_true", help="regenerate the three SVG charts")
+    mode.add_argument("--svg", action="store_true", help="regenerate the English and Chinese SVG charts")
     mode.add_argument("--check", action="store_true", help="verify the report, charts and README tables")
     args = parser.parse_args()
-    main = read("v0.1.1.csv", set(product(CASES, PHOTOS)))
-    published = read("v0.1.0.csv", set(product(CASES, PHOTOS)), PUBLISHED)
-    history = read("rounds.csv", set(product(CASES, PHOTOS)), HISTORICAL)
+    full = set(product(CASES, PHOTOS))
+    main = read("v0.1.2.csv", full)
+    main.update(read("v0.1.2-serial.csv", {(("C", arch), p) for arch in ARCHES for p in PHOTOS}))
+    v011 = read("v0.1.1.csv", full, V011)
+    v010 = read("v0.1.0.csv", full, V010)
+    history = read("rounds.csv", full, HISTORICAL)
     repeat = read("rechecks.csv", set(product(CASES, FOLLOW_UP)) |
                   {(case, p) for case in CASES if case[1] == "ARM64" for p in ARM_ONLY}, HISTORICAL)
-    charts = {
-        "speedup.svg": comparison(main),
-        "peak-rss.svg": comparison(main, memory=True),
-        "by-photo.svg": per_photo(main),
-    }
-    rows = (list(tables(main)) + list(candidate_recheck(main)) + list(tables(published)) +
-            list(recheck_rows()) + list(tables(history, repeat)))
+    charts = {}
+    for zh, suffix in enumerate((".svg", ".zh-CN.svg")):
+        charts["speedup" + suffix] = comparison(main, zh)
+        charts["peak-rss" + suffix] = comparison(main, zh, memory=True)
+        charts["by-photo" + suffix] = per_photo(main, zh)
+    rows = [
+        *tables(main, cases=CURRENT), *grid_rows(main), *candidate_recheck(main, RECHECKS),
+        *candidate_recheck(main, {"ARM64": ("P03", "P20")}, serial=True),
+        *tables(v011), *candidate_recheck(v011, V011_RECHECKS),
+        *tables(v010), *recheck_rows(),
+        *tables(history, repeat),
+    ]
     if args.check:
         report = (HERE.parent / "BENCHMARKS.md").read_text(encoding="utf-8").splitlines()
         if any(report.count(row) != 1 for row in rows):

@@ -9,17 +9,20 @@ The [offline check](../tools/check-public.sh) exercises one complete Main
 SDK symbol checks and downstream clients. The wider observations below
 come from integration testing and describe the limits of that evidence.
 
-## 0.1.1 candidate checks
+## 0.1.2 candidate checks
 
 The release packager built a native SDK on each of the two Linux hosts
 using Rust 1.85.0. Both passed 97 complete-stream ABI comparisons against
 libde265 v1.1.3. We checked all 56 C exports, C layouts, queue pressure,
 external buffers, worker teardown and reset. A separate comparison ran
-seven complete streams through upstream, the v0.1.0 SDK and the candidate.
+seven complete streams through upstream, the v0.1.1 SDK and the candidate.
 Each mode decoded once and then replayed after a reset. Visible YUV plane
 hashes, frame counts and API traces matched for each input and stage across
 294 decodes (4,242 frames). The x86-64 modes were scalar, SSE4.1, AVX2
 and automatic. The ARM64 modes were scalar, NEON and automatic.
+On both hosts, eight additional kernel tests covered inverse transforms,
+motion phases, signed samples and unaligned spans. Static instruction
+checks inspect the SDK. They do not count kernel executions.
 The [photo study](BENCHMARKS.md) describes same-host pixel checks and
 cross-host differences. Earlier endurance measurements apply only to
 the builds identified below.

@@ -964,27 +964,50 @@ pub(super) unsafe fn inverse8<const DEQUANT: bool>(
         [89, 75, 75, -18, 50, -89, 18, -50],  // 1, 3
         [50, 18, -89, -50, 18, 75, 75, -89],  // 5, 7
     ];
-    // SAFETY: all eight unaligned loads and stores are full 32-byte
-    // rows inside the same 64-element array. Each tap table spans 16 bytes.
-    unsafe {
-        let ptr = coeff.as_mut_ptr().cast::<__m256i>();
-        let load = |row| {
-            let v = _mm256_loadu_si256(ptr.add(row));
-            if DEQUANT {
-                // The following signed pack supplies the dequantization clip.
-                let product = _mm256_mullo_epi32(v, _mm256_set1_epi32(factor));
-                _mm256_srai_epi32::<2>(_mm256_add_epi32(product, _mm256_set1_epi32(2)))
-            } else {
-                v
-            }
-        };
-        let pair = |a, b| {
+
+    // Rust 1.85 can outline closures without the enclosing AVX2 feature,
+    // turning individual intrinsics into calls. Keep these three helpers
+    // out of line with their own explicit target feature.
+    #[target_feature(enable = "avx2")]
+    #[inline(never)]
+    unsafe fn pair<const DEQUANT: bool>(
+        a: usize,
+        b: usize,
+        ptr: *const __m256i,
+        factor: i32,
+    ) -> __m256i {
+        // SAFETY: both indices are in 0..8. Each unaligned load reads
+        // exactly one 32-byte row of the 64-element coefficient array.
+        unsafe {
+            let load = |row| {
+                let v = _mm256_loadu_si256(ptr.add(row));
+                if DEQUANT {
+                    // The following signed pack supplies the dequantization clip.
+                    let product = _mm256_mullo_epi32(v, _mm256_set1_epi32(factor));
+                    _mm256_srai_epi32::<2>(_mm256_add_epi32(product, _mm256_set1_epi32(2)))
+                } else {
+                    v
+                }
+            };
             let ab = _mm256_packs_epi32(load(a), load(b));
             let swizzle = _mm_setr_epi8(0, 1, 8, 9, 2, 3, 10, 11, 4, 5, 12, 13, 6, 7, 14, 15);
             _mm256_shuffle_epi8(ab, _mm256_broadcastsi128_si256(swizzle))
-        };
-        let (a, b, c, d) = (pair(0, 4), pair(2, 6), pair(1, 3), pair(5, 7));
-        let vertical = |i: usize| {
+        }
+    }
+
+    #[target_feature(enable = "avx2")]
+    #[inline(never)]
+    unsafe fn vertical(
+        i: usize,
+        a: __m256i,
+        b: __m256i,
+        c: __m256i,
+        d: __m256i,
+    ) -> (__m256i, __m256i) {
+        // SAFETY: only AVX2 register operations. Rust 1.85 requires an
+        // explicit unsafe block for these intrinsics.
+        #[allow(unused_unsafe)]
+        unsafe {
             let mul = |src, j: usize| {
                 let w = WEIGHTS[j];
                 let taps = i32::from(w[2 * i] as u16) | (i32::from(w[2 * i + 1]) << 16);
@@ -999,30 +1022,38 @@ pub(super) unsafe fn inverse8<const DEQUANT: bool>(
                 _mm256_srai_epi32::<7>(_mm256_add_epi32(even, odd)),
                 _mm256_srai_epi32::<7>(_mm256_sub_epi32(even, odd)),
             )
-        };
-        let (r0, r7) = vertical(0);
-        let (r1, r6) = vertical(1);
-        let (r2, r5) = vertical(2);
-        let (r3, r4) = vertical(3);
-        let rounding = _mm256_set1_epi32(1 << (shift - 1));
-        let bits = _mm_cvtsi32_si128(i32::from(shift));
-        // Only one 8-byte prediction row is touched per call. Dispatch
-        // has checked the complete span, including a possibly short last row.
-        let mut store = |y: usize, values| {
-            if let Some((pixels, stride)) = &mut prediction {
-                let row = pixels.as_mut_ptr().add(y * *stride).cast();
-                let pred = _mm256_cvtepu8_epi32(_mm_loadl_epi64(row));
-                let sum = _mm256_add_epi32(pred, values);
-                let words = _mm_packs_epi32(
-                    _mm256_castsi256_si128(sum),
-                    _mm256_extracti128_si256::<1>(sum),
-                );
-                _mm_storel_epi64(row, _mm_packus_epi16(words, words));
-            } else {
-                _mm256_storeu_si256(ptr.add(y), values);
-            }
-        };
-        let mut horizontal = |lo, hi, i: usize| {
+        }
+    }
+
+    #[target_feature(enable = "avx2")]
+    #[inline(never)]
+    unsafe fn horizontal(
+        lo: __m256i,
+        hi: __m256i,
+        i: usize,
+        rounding: __m256i,
+        bits: __m128i,
+        prediction: &mut Option<(&mut [u8], usize)>,
+        ptr: *mut __m256i,
+    ) {
+        // SAFETY: i and i + 1 are in 0..8. Each store touches one 32-byte
+        // coefficient row or eight prediction bytes, including on the last
+        // row where dispatch checked the span. Each tap table spans 16 bytes.
+        unsafe {
+            let mut store = |y: usize, values| {
+                if let Some((pixels, stride)) = prediction {
+                    let row = pixels.as_mut_ptr().add(y * *stride).cast();
+                    let pred = _mm256_cvtepu8_epi32(_mm_loadl_epi64(row));
+                    let sum = _mm256_add_epi32(pred, values);
+                    let words = _mm_packs_epi32(
+                        _mm256_castsi256_si128(sum),
+                        _mm256_extracti128_si256::<1>(sum),
+                    );
+                    _mm_storel_epi64(row, _mm_packus_epi16(words, words));
+                } else {
+                    _mm256_storeu_si256(ptr.add(y), values);
+                }
+            };
             // Saturation here implements the signed 15-bit intermediate clip.
             let rows = _mm256_permute4x64_epi64::<0xd8>(_mm256_packs_epi32(lo, hi));
             let pairs = _mm_setr_epi8(0, 1, 8, 9, 4, 5, 12, 13, 2, 3, 6, 7, 10, 11, 14, 15);
@@ -1047,11 +1078,27 @@ pub(super) unsafe fn inverse8<const DEQUANT: bool>(
                 _mm256_shuffle_epi32::<0x1b>(_mm256_sra_epi32(_mm256_sub_epi32(even, odd), bits));
             store(i, _mm256_permute2x128_si256::<0x20>(left, right));
             store(i + 1, _mm256_permute2x128_si256::<0x31>(left, right));
-        };
-        horizontal(r0, r1, 0);
-        horizontal(r2, r3, 2);
-        horizontal(r4, r5, 4);
-        horizontal(r6, r7, 6);
+        }
+    }
+
+    // SAFETY: dispatch checked AVX2, the shift and any prediction span.
+    // All eight coefficient rows are read before the first in-place store.
+    unsafe {
+        let ptr = coeff.as_mut_ptr().cast::<__m256i>();
+        let a = pair::<DEQUANT>(0, 4, ptr, factor);
+        let b = pair::<DEQUANT>(2, 6, ptr, factor);
+        let c = pair::<DEQUANT>(1, 3, ptr, factor);
+        let d = pair::<DEQUANT>(5, 7, ptr, factor);
+        let (r0, r7) = vertical(0, a, b, c, d);
+        let (r1, r6) = vertical(1, a, b, c, d);
+        let (r2, r5) = vertical(2, a, b, c, d);
+        let (r3, r4) = vertical(3, a, b, c, d);
+        let rounding = _mm256_set1_epi32(1 << (shift - 1));
+        let bits = _mm_cvtsi32_si128(i32::from(shift));
+        horizontal(r0, r1, 0, rounding, bits, &mut prediction, ptr);
+        horizontal(r2, r3, 2, rounding, bits, &mut prediction, ptr);
+        horizontal(r4, r5, 4, rounding, bits, &mut prediction, ptr);
+        horizontal(r6, r7, 6, rounding, bits, &mut prediction, ptr);
     }
 }
 

@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 347" width="960" height="347" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 463" width="960" height="463" role="img" aria-labelledby="title desc">
 <!-- SPDX-License-Identifier: LGPL-3.0-or-later -->
-<title id="title">Relative decode speed</title>
-<desc id="desc">Longer bars indicate faster decoding. The dashed line marks upstream performance.</desc>
+<title id="title">Decode speed and time per photo</title>
+<desc id="desc">Each bar compares speed with upstream in the same mode. The dashed line marks 1×.</desc>
 <style>
 text{font:19px system-ui,sans-serif;fill:#182b3b;font-variant-numeric:tabular-nums}
 .bg{fill:#f6f8fa}.rule{stroke:#d0dae3}.zero{stroke:#586879;stroke-width:2}
@@ -13,44 +13,62 @@ text{font:19px system-ui,sans-serif;fill:#182b3b;font-variant-numeric:tabular-nu
 text{fill:#edf2f8}.bg{fill:#161b22}.rule{stroke:#364555}.zero{stroke:#b1bdd0}
 .small,.meta{fill:#b5c3d5}.arm{fill:#49d3b8}.x86{fill:#96acff}.more{fill:#ffad7b}
 }</style>
-<rect width="960" height="347" rx="14" class="bg"/>
-<text x="26" y="39" class="title" text-anchor="start">Relative decode speed</text>
-<text x="934" y="38" class="meta" text-anchor="end">21 photos   ·   v0.1.1 RC vs libde265 v1.1.3</text>
-<path d="M26 62H934 M26 199H934" class="rule"/>
-<text x="26" y="93" class="small" text-anchor="start">Path</text>
-<text x="205" y="93" class="small" text-anchor="start">CPU</text>
-<text x="756" y="93" class="small" text-anchor="end">Speed</text>
-<text x="934" y="93" class="small" text-anchor="end">Upstream → RC</text>
-<text x="26" y="146" class="num" text-anchor="start">Direct HEVC</text>
-<text x="26" y="173" class="meta" text-anchor="start">0 workers</text>
-<text x="26" y="243" class="num" text-anchor="start">Whole image</text>
-<text x="26" y="270" class="meta" text-anchor="start">libheif 1.23.7</text>
-<text x="315" y="93" class="small" text-anchor="middle">0</text>
-<path d="M315 108V285" class="rule"/>
-<text x="420" y="93" class="small" text-anchor="middle">1×</text>
-<path d="M420 108V285" class="rule"/>
-<text x="525" y="93" class="small" text-anchor="middle">2×</text>
-<path d="M525 108V285" class="rule"/>
-<text x="630" y="93" class="small" text-anchor="middle">3×</text>
-<path d="M630 108V285" class="rule"/>
-<text x="205" y="137" class="" text-anchor="start">ARM64</text>
-<rect x="315.00" y="120" width="318.24" height="22" rx="2" class="arm"/>
-<text x="756" y="138" class="num arm" text-anchor="end">3.031×</text>
-<text x="934" y="137" class="meta" text-anchor="end">631.34 → 208.31</text>
-<text x="205" y="178" class="" text-anchor="start">x86-64</text>
-<rect x="315.00" y="161" width="178.87" height="22" rx="2" class="x86"/>
-<text x="756" y="179" class="num x86" text-anchor="end">1.704×</text>
-<text x="934" y="178" class="meta" text-anchor="end">308.62 → 181.17</text>
-<text x="205" y="235" class="" text-anchor="start">ARM64</text>
-<rect x="315.00" y="218" width="221.54" height="22" rx="2" class="arm"/>
-<text x="756" y="236" class="num arm" text-anchor="end">2.110×</text>
-<text x="934" y="235" class="meta" text-anchor="end">450.88 → 213.70</text>
-<text x="205" y="276" class="" text-anchor="start">x86-64</text>
-<rect x="315.00" y="259" width="147.41" height="22" rx="2" class="x86"/>
-<text x="756" y="277" class="num x86" text-anchor="end">1.404×</text>
-<text x="934" y="276" class="meta" text-anchor="end">178.04 → 126.82</text>
-<path d="M420 108V285" class="zero" stroke-dasharray="5 5"/>
-<path d="M420 120v22 M420 161v22 M420 218v22 M420 259v22" class="cut" stroke-dasharray="5 5"/>
-<text x="26" y="322" class="meta" text-anchor="start">1× = upstream speed</text>
-<text x="934" y="322" class="meta" text-anchor="end">Geometric mean of per-photo medians   ·   wall time (ms)</text>
+<rect width="960" height="463" rx="14" class="bg"/>
+<text x="26" y="40" class="title" text-anchor="start">Decode speed and time per photo</text>
+<text x="934" y="39" class="meta" text-anchor="end">21 photos   ·   v0.1.2 RC vs libde265 v1.1.3</text>
+<path d="M26 60H934 M26 137H934 M26 227H934 M26 317H934 M26 407H934 M595 76V392" class="rule"/>
+<text x="26" y="94" class="num" text-anchor="start">Mode</text>
+<text x="26" y="121" class="small" text-anchor="start">1× = upstream</text>
+<text x="26" y="441" class="meta" text-anchor="start">Per-photo medians · geometric mean</text>
+<text x="934" y="441" class="meta" text-anchor="end">Wall time · upstream → RC (ms)</text>
+<text x="26" y="178" class="num" text-anchor="start">Direct HEVC</text>
+<text x="26" y="206" class="meta" text-anchor="start">0 workers · serial tiles</text>
+<text x="26" y="268" class="num" text-anchor="start">Serial Grid</text>
+<text x="26" y="296" class="meta" text-anchor="start">libheif · 1 tile at a time</text>
+<text x="26" y="358" class="num" text-anchor="start">Default Grid</text>
+<text x="26" y="386" class="meta" text-anchor="start">Up to 4 tiles in parallel</text>
+<text x="252" y="93" class="num arm" text-anchor="start">ARM64</text>
+<text x="566" y="93" class="meta" text-anchor="end">Speedup</text>
+<text x="252" y="121" class="small" text-anchor="middle">0×</text>
+<path d="M252 139v47 M252 229v47 M252 319v47" class="rule"/>
+<text x="322" y="121" class="small" text-anchor="middle">1×</text>
+<text x="392" y="121" class="small" text-anchor="middle">2×</text>
+<path d="M392 139v47 M392 229v47 M392 319v47" class="rule"/>
+<text x="462" y="121" class="small" text-anchor="middle">3×</text>
+<path d="M462 139v47 M462 229v47 M462 319v47" class="rule"/>
+<path d="M322 139v47 M322 229v47 M322 319v47" class="zero" stroke-dasharray="4 4"/>
+<rect x="252.00" y="158" width="212.17" height="22" rx="3" class="arm"/>
+<text x="566" y="176" class="num arm" text-anchor="end">3.031×</text>
+<text x="566" y="207" class="meta" text-anchor="end">633.59 → 209.04</text>
+<path d="M322 158v22" class="cut" stroke-dasharray="4 4"/>
+<rect x="252.00" y="248" width="160.44" height="22" rx="3" class="arm"/>
+<text x="566" y="266" class="num arm" text-anchor="end">2.292×</text>
+<text x="566" y="297" class="meta" text-anchor="end">772.14 → 336.89</text>
+<path d="M322 248v22" class="cut" stroke-dasharray="4 4"/>
+<rect x="252.00" y="338" width="146.86" height="22" rx="3" class="arm"/>
+<text x="566" y="356" class="num arm" text-anchor="end">2.098×</text>
+<text x="566" y="387" class="meta" text-anchor="end">452.92 → 215.88</text>
+<path d="M322 338v22" class="cut" stroke-dasharray="4 4"/>
+<text x="620" y="93" class="num x86" text-anchor="start">x86-64</text>
+<text x="934" y="93" class="meta" text-anchor="end">Speedup</text>
+<text x="620" y="121" class="small" text-anchor="middle">0×</text>
+<path d="M620 139v47 M620 229v47 M620 319v47" class="rule"/>
+<text x="690" y="121" class="small" text-anchor="middle">1×</text>
+<text x="760" y="121" class="small" text-anchor="middle">2×</text>
+<path d="M760 139v47 M760 229v47 M760 319v47" class="rule"/>
+<text x="830" y="121" class="small" text-anchor="middle">3×</text>
+<path d="M830 139v47 M830 229v47 M830 319v47" class="rule"/>
+<path d="M690 139v47 M690 229v47 M690 319v47" class="zero" stroke-dasharray="4 4"/>
+<rect x="620.00" y="158" width="151.51" height="22" rx="3" class="x86"/>
+<text x="934" y="176" class="num x86" text-anchor="end">2.164×</text>
+<text x="934" y="207" class="meta" text-anchor="end">310.62 → 143.51</text>
+<path d="M690 158v22" class="cut" stroke-dasharray="4 4"/>
+<rect x="620.00" y="248" width="119.87" height="22" rx="3" class="x86"/>
+<text x="934" y="266" class="num x86" text-anchor="end">1.712×</text>
+<text x="934" y="297" class="meta" text-anchor="end">383.40 → 223.89</text>
+<path d="M690 248v22" class="cut" stroke-dasharray="4 4"/>
+<rect x="620.00" y="338" width="109.20" height="22" rx="3" class="x86"/>
+<text x="934" y="356" class="num x86" text-anchor="end">1.560×</text>
+<text x="934" y="387" class="meta" text-anchor="end">177.73 → 113.93</text>
+<path d="M690 338v22" class="cut" stroke-dasharray="4 4"/>
 </svg>

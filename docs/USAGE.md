@@ -73,11 +73,11 @@ cargo test -p de265-core --release --locked --offline --test public_motion
 
 Use [de265-core](../crates/de265-core/src/lib.rs) as a local path dependency.
 The following entry assumes the application and decoder source directories
-are siblings and the latter is named `libde265-rs-0.1.1`.
+are siblings and the latter is named `libde265-rs-0.1.2`.
 
 ```toml
 [dependencies]
-de265-core = { path = "../libde265-rs-0.1.1/crates/de265-core" }
+de265-core = { path = "../libde265-rs-0.1.2/crates/de265-core" }
 ```
 
 Feed the [NAL parser](../crates/de265-core/src/nal/parser.rs) chunks from

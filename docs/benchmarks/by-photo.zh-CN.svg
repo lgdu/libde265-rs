@@ -1,0 +1,364 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 826" width="960" height="826" role="img" aria-labelledby="title desc">
+<!-- SPDX-License-Identifier: LGPL-3.0-or-later -->
+<title id="title">逐图解码速度</title>
+<desc id="desc">每组数据为 ARM64 和 x86-64 相对 libde265 v1.1.3 的速度。</desc>
+<style>
+text{font:19px system-ui,sans-serif;fill:#182b3b;font-variant-numeric:tabular-nums}
+.bg{fill:#f6f8fa}.rule{stroke:#d0dae3}.zero{stroke:#586879;stroke-width:2}
+.cut{stroke:#fff;stroke-width:2}
+.title{font-weight:700;font-size:24px}.num{font-weight:700;font-size:21px}
+.small{font-size:16px;fill:#4d6074}.meta{font-size:17px;fill:#4d6074}
+.arm{fill:#007968}.x86{fill:#435dc2}.more{fill:#ad481c}
+@media (prefers-color-scheme:dark){
+text{fill:#edf2f8}.bg{fill:#161b22}.rule{stroke:#364555}.zero{stroke:#b1bdd0}
+.small,.meta{fill:#b5c3d5}.arm{fill:#49d3b8}.x86{fill:#96acff}.more{fill:#ffad7b}
+}</style>
+<rect width="960" height="826" rx="14" class="bg"/>
+<text x="26" y="39" class="title" text-anchor="start">逐图解码速度</text>
+<text x="934" y="38" class="meta" text-anchor="end">v0.1.2 候选版   ·   1× = libde265 v1.1.3</text>
+<circle cx="33" cy="74" r="7" class="arm"/>
+<text x="49" y="80" class="meta arm" text-anchor="start">ARM64</text>
+<rect x="147" y="68" width="12" height="12" class="x86"/>
+<text x="168" y="80" class="meta x86" text-anchor="start">x86-64</text>
+<text x="934" y="80" class="meta" text-anchor="end">P10 为单编码图像，无 Grid 并行</text>
+<path d="M26 99H934 M358 113V819 M649 113V819" class="rule"/>
+<text x="26" y="194" class="small" text-anchor="start">P01</text>
+<path d="M26 203H934" class="rule"/>
+<text x="26" y="224" class="small" text-anchor="start">P02</text>
+<path d="M26 233H934" class="rule"/>
+<text x="26" y="254" class="small" text-anchor="start">P03</text>
+<path d="M26 263H934" class="rule"/>
+<text x="26" y="284" class="small" text-anchor="start">P04</text>
+<path d="M26 293H934" class="rule"/>
+<text x="26" y="314" class="small" text-anchor="start">P05</text>
+<path d="M26 323H934" class="rule"/>
+<text x="26" y="344" class="small" text-anchor="start">P06</text>
+<path d="M26 353H934" class="rule"/>
+<text x="26" y="374" class="small" text-anchor="start">P07</text>
+<path d="M26 383H934" class="rule"/>
+<text x="26" y="404" class="small" text-anchor="start">P08</text>
+<path d="M26 413H934" class="rule"/>
+<text x="26" y="434" class="small" text-anchor="start">P09</text>
+<path d="M26 443H934" class="rule"/>
+<text x="26" y="464" class="small" text-anchor="start">P10</text>
+<path d="M26 473H934" class="rule"/>
+<text x="26" y="494" class="small" text-anchor="start">P11</text>
+<path d="M26 503H934" class="rule"/>
+<text x="26" y="524" class="small" text-anchor="start">P12</text>
+<path d="M26 533H934" class="rule"/>
+<text x="26" y="554" class="small" text-anchor="start">P13</text>
+<path d="M26 563H934" class="rule"/>
+<text x="26" y="584" class="small" text-anchor="start">P14</text>
+<path d="M26 593H934" class="rule"/>
+<text x="26" y="614" class="small" text-anchor="start">P15</text>
+<path d="M26 623H934" class="rule"/>
+<text x="26" y="644" class="small" text-anchor="start">P16</text>
+<path d="M26 653H934" class="rule"/>
+<text x="26" y="674" class="small" text-anchor="start">P17</text>
+<path d="M26 683H934" class="rule"/>
+<text x="26" y="704" class="small" text-anchor="start">P18</text>
+<path d="M26 713H934" class="rule"/>
+<text x="26" y="734" class="small" text-anchor="start">P19</text>
+<path d="M26 743H934" class="rule"/>
+<text x="26" y="764" class="small" text-anchor="start">P20</text>
+<path d="M26 773H934" class="rule"/>
+<text x="26" y="794" class="small" text-anchor="start">P21</text>
+<path d="M26 803H934" class="rule"/>
+<text x="213" y="130" class="num" text-anchor="middle">纯 HEVC</text>
+<path d="M87 173V803" class="rule"/>
+<text x="87" y="160" class="small" text-anchor="middle">0×</text>
+<path d="M119 173V803" class="zero" stroke-dasharray="4 4"/>
+<text x="119" y="160" class="small" text-anchor="middle">1×</text>
+<path d="M151 173V803" class="rule"/>
+<text x="151" y="160" class="small" text-anchor="middle">2×</text>
+<path d="M183 173V803" class="rule"/>
+<text x="183" y="160" class="small" text-anchor="middle">3×</text>
+<path d="M215 173V803" class="rule"/>
+<text x="215" y="160" class="small" text-anchor="middle">4×</text>
+<path d="M247 173V803" class="rule"/>
+<text x="247" y="160" class="small" text-anchor="middle">5×</text>
+<circle cx="281" cy="154" r="5" class="arm"/>
+<rect x="323" y="149" width="10" height="10" class="x86"/>
+<circle cx="178.30" cy="183" r="4.5" class="arm"/>
+<text x="297" y="194" class="small arm" text-anchor="end">2.85</text>
+<rect x="147.18" y="189" width="8" height="8" class="x86"/>
+<text x="344" y="194" class="small x86" text-anchor="end">2.01</text>
+<circle cx="196.01" cy="213" r="4.5" class="arm"/>
+<text x="297" y="224" class="small arm" text-anchor="end">3.41</text>
+<rect x="150.45" y="219" width="8" height="8" class="x86"/>
+<text x="344" y="224" class="small x86" text-anchor="end">2.11</text>
+<circle cx="196.68" cy="243" r="4.5" class="arm"/>
+<text x="297" y="254" class="small arm" text-anchor="end">3.43</text>
+<rect x="155.02" y="249" width="8" height="8" class="x86"/>
+<text x="344" y="254" class="small x86" text-anchor="end">2.25</text>
+<circle cx="198.05" cy="273" r="4.5" class="arm"/>
+<text x="297" y="284" class="small arm" text-anchor="end">3.47</text>
+<rect x="156.16" y="279" width="8" height="8" class="x86"/>
+<text x="344" y="284" class="small x86" text-anchor="end">2.29</text>
+<circle cx="228.58" cy="303" r="4.5" class="arm"/>
+<text x="297" y="314" class="small arm" text-anchor="end">4.42</text>
+<rect x="148.66" y="309" width="8" height="8" class="x86"/>
+<text x="344" y="314" class="small x86" text-anchor="end">2.05</text>
+<circle cx="182.36" cy="333" r="4.5" class="arm"/>
+<text x="297" y="344" class="small arm" text-anchor="end">2.98</text>
+<rect x="152.64" y="339" width="8" height="8" class="x86"/>
+<text x="344" y="344" class="small x86" text-anchor="end">2.18</text>
+<circle cx="198.31" cy="363" r="4.5" class="arm"/>
+<text x="297" y="374" class="small arm" text-anchor="end">3.48</text>
+<rect x="157.81" y="369" width="8" height="8" class="x86"/>
+<text x="344" y="374" class="small x86" text-anchor="end">2.34</text>
+<circle cx="174.67" cy="393" r="4.5" class="arm"/>
+<text x="297" y="404" class="small arm" text-anchor="end">2.74</text>
+<rect x="156.10" y="399" width="8" height="8" class="x86"/>
+<text x="344" y="404" class="small x86" text-anchor="end">2.28</text>
+<circle cx="168.29" cy="423" r="4.5" class="arm"/>
+<text x="297" y="434" class="small arm" text-anchor="end">2.54</text>
+<rect x="150.07" y="429" width="8" height="8" class="x86"/>
+<text x="344" y="434" class="small x86" text-anchor="end">2.10</text>
+<circle cx="182.91" cy="453" r="4.5" class="arm"/>
+<text x="297" y="464" class="small arm" text-anchor="end">3.00</text>
+<rect x="168.20" y="459" width="8" height="8" class="x86"/>
+<text x="344" y="464" class="small x86" text-anchor="end">2.66</text>
+<circle cx="180.47" cy="483" r="4.5" class="arm"/>
+<text x="297" y="494" class="small arm" text-anchor="end">2.92</text>
+<rect x="156.06" y="489" width="8" height="8" class="x86"/>
+<text x="344" y="494" class="small x86" text-anchor="end">2.28</text>
+<circle cx="190.44" cy="513" r="4.5" class="arm"/>
+<text x="297" y="524" class="small arm" text-anchor="end">3.23</text>
+<rect x="150.88" y="519" width="8" height="8" class="x86"/>
+<text x="344" y="524" class="small x86" text-anchor="end">2.12</text>
+<circle cx="182.95" cy="543" r="4.5" class="arm"/>
+<text x="297" y="554" class="small arm" text-anchor="end">3.00</text>
+<rect x="156.99" y="549" width="8" height="8" class="x86"/>
+<text x="344" y="554" class="small x86" text-anchor="end">2.31</text>
+<circle cx="206.82" cy="573" r="4.5" class="arm"/>
+<text x="297" y="584" class="small arm" text-anchor="end">3.74</text>
+<rect x="152.44" y="579" width="8" height="8" class="x86"/>
+<text x="344" y="584" class="small x86" text-anchor="end">2.17</text>
+<circle cx="205.51" cy="603" r="4.5" class="arm"/>
+<text x="297" y="614" class="small arm" text-anchor="end">3.70</text>
+<rect x="151.55" y="609" width="8" height="8" class="x86"/>
+<text x="344" y="614" class="small x86" text-anchor="end">2.14</text>
+<circle cx="178.03" cy="633" r="4.5" class="arm"/>
+<text x="297" y="644" class="small arm" text-anchor="end">2.84</text>
+<rect x="154.18" y="639" width="8" height="8" class="x86"/>
+<text x="344" y="644" class="small x86" text-anchor="end">2.22</text>
+<circle cx="169.30" cy="663" r="4.5" class="arm"/>
+<text x="297" y="674" class="small arm" text-anchor="end">2.57</text>
+<rect x="144.64" y="669" width="8" height="8" class="x86"/>
+<text x="344" y="674" class="small x86" text-anchor="end">1.93</text>
+<circle cx="168.52" cy="693" r="4.5" class="arm"/>
+<text x="297" y="704" class="small arm" text-anchor="end">2.55</text>
+<rect x="145.21" y="699" width="8" height="8" class="x86"/>
+<text x="344" y="704" class="small x86" text-anchor="end">1.94</text>
+<circle cx="166.07" cy="723" r="4.5" class="arm"/>
+<text x="297" y="734" class="small arm" text-anchor="end">2.47</text>
+<rect x="148.18" y="729" width="8" height="8" class="x86"/>
+<text x="344" y="734" class="small x86" text-anchor="end">2.04</text>
+<circle cx="176.06" cy="753" r="4.5" class="arm"/>
+<text x="297" y="764" class="small arm" text-anchor="end">2.78</text>
+<rect x="156.05" y="759" width="8" height="8" class="x86"/>
+<text x="344" y="764" class="small x86" text-anchor="end">2.28</text>
+<circle cx="161.61" cy="783" r="4.5" class="arm"/>
+<text x="297" y="794" class="small arm" text-anchor="end">2.33</text>
+<rect x="143.48" y="789" width="8" height="8" class="x86"/>
+<text x="344" y="794" class="small x86" text-anchor="end">1.89</text>
+<text x="504" y="130" class="num" text-anchor="middle">串行 Grid</text>
+<path d="M378 173V803" class="rule"/>
+<text x="378" y="160" class="small" text-anchor="middle">0×</text>
+<path d="M410 173V803" class="zero" stroke-dasharray="4 4"/>
+<text x="410" y="160" class="small" text-anchor="middle">1×</text>
+<path d="M442 173V803" class="rule"/>
+<text x="442" y="160" class="small" text-anchor="middle">2×</text>
+<path d="M474 173V803" class="rule"/>
+<text x="474" y="160" class="small" text-anchor="middle">3×</text>
+<path d="M506 173V803" class="rule"/>
+<text x="506" y="160" class="small" text-anchor="middle">4×</text>
+<path d="M538 173V803" class="rule"/>
+<text x="538" y="160" class="small" text-anchor="middle">5×</text>
+<circle cx="572" cy="154" r="5" class="arm"/>
+<rect x="614" y="149" width="10" height="10" class="x86"/>
+<circle cx="457.49" cy="183" r="4.5" class="arm"/>
+<text x="588" y="194" class="small arm" text-anchor="end">2.48</text>
+<rect x="428.19" y="189" width="8" height="8" class="x86"/>
+<text x="635" y="194" class="small x86" text-anchor="end">1.69</text>
+<circle cx="470.43" cy="213" r="4.5" class="arm"/>
+<text x="588" y="224" class="small arm" text-anchor="end">2.89</text>
+<rect x="429.75" y="219" width="8" height="8" class="x86"/>
+<text x="635" y="224" class="small x86" text-anchor="end">1.74</text>
+<circle cx="467.39" cy="243" r="4.5" class="arm"/>
+<text x="588" y="254" class="small arm" text-anchor="end">2.79</text>
+<rect x="434.22" y="249" width="8" height="8" class="x86"/>
+<text x="635" y="254" class="small x86" text-anchor="end">1.88</text>
+<circle cx="467.07" cy="273" r="4.5" class="arm"/>
+<text x="588" y="284" class="small arm" text-anchor="end">2.78</text>
+<rect x="435.74" y="279" width="8" height="8" class="x86"/>
+<text x="635" y="284" class="small x86" text-anchor="end">1.93</text>
+<circle cx="447.51" cy="303" r="4.5" class="arm"/>
+<text x="588" y="314" class="small arm" text-anchor="end">2.17</text>
+<rect x="413.54" y="309" width="8" height="8" class="x86"/>
+<text x="635" y="314" class="small x86" text-anchor="end">1.24</text>
+<circle cx="441.56" cy="333" r="4.5" class="arm"/>
+<text x="588" y="344" class="small arm" text-anchor="end">1.99</text>
+<rect x="423.99" y="339" width="8" height="8" class="x86"/>
+<text x="635" y="344" class="small x86" text-anchor="end">1.56</text>
+<circle cx="447.63" cy="363" r="4.5" class="arm"/>
+<text x="588" y="374" class="small arm" text-anchor="end">2.18</text>
+<rect x="425.30" y="369" width="8" height="8" class="x86"/>
+<text x="635" y="374" class="small x86" text-anchor="end">1.60</text>
+<circle cx="432.22" cy="393" r="4.5" class="arm"/>
+<text x="588" y="404" class="small arm" text-anchor="end">1.69</text>
+<rect x="423.56" y="399" width="8" height="8" class="x86"/>
+<text x="635" y="404" class="small x86" text-anchor="end">1.55</text>
+<circle cx="437.32" cy="423" r="4.5" class="arm"/>
+<text x="588" y="434" class="small arm" text-anchor="end">1.85</text>
+<rect x="427.02" y="429" width="8" height="8" class="x86"/>
+<text x="635" y="434" class="small x86" text-anchor="end">1.66</text>
+<circle cx="442.51" cy="453" r="4.5" class="arm"/>
+<text x="588" y="464" class="small arm" text-anchor="end">2.02</text>
+<rect x="436.38" y="459" width="8" height="8" class="x86"/>
+<text x="635" y="464" class="small x86" text-anchor="end">1.95</text>
+<circle cx="455.97" cy="483" r="4.5" class="arm"/>
+<text x="588" y="494" class="small arm" text-anchor="end">2.44</text>
+<rect x="435.88" y="489" width="8" height="8" class="x86"/>
+<text x="635" y="494" class="small x86" text-anchor="end">1.93</text>
+<circle cx="461.36" cy="513" r="4.5" class="arm"/>
+<text x="588" y="524" class="small arm" text-anchor="end">2.61</text>
+<rect x="430.36" y="519" width="8" height="8" class="x86"/>
+<text x="635" y="524" class="small x86" text-anchor="end">1.76</text>
+<circle cx="458.93" cy="543" r="4.5" class="arm"/>
+<text x="588" y="554" class="small arm" text-anchor="end">2.53</text>
+<rect x="438.28" y="549" width="8" height="8" class="x86"/>
+<text x="635" y="554" class="small x86" text-anchor="end">2.01</text>
+<circle cx="481.24" cy="573" r="4.5" class="arm"/>
+<text x="588" y="584" class="small arm" text-anchor="end">3.23</text>
+<rect x="433.81" y="579" width="8" height="8" class="x86"/>
+<text x="635" y="584" class="small x86" text-anchor="end">1.87</text>
+<circle cx="478.64" cy="603" r="4.5" class="arm"/>
+<text x="588" y="614" class="small arm" text-anchor="end">3.14</text>
+<rect x="432.47" y="609" width="8" height="8" class="x86"/>
+<text x="635" y="614" class="small x86" text-anchor="end">1.83</text>
+<circle cx="438.86" cy="633" r="4.5" class="arm"/>
+<text x="588" y="644" class="small arm" text-anchor="end">1.90</text>
+<rect x="424.25" y="639" width="8" height="8" class="x86"/>
+<text x="635" y="644" class="small x86" text-anchor="end">1.57</text>
+<circle cx="434.90" cy="663" r="4.5" class="arm"/>
+<text x="588" y="674" class="small arm" text-anchor="end">1.78</text>
+<rect x="419.79" y="669" width="8" height="8" class="x86"/>
+<text x="635" y="674" class="small x86" text-anchor="end">1.43</text>
+<circle cx="432.60" cy="693" r="4.5" class="arm"/>
+<text x="588" y="704" class="small arm" text-anchor="end">1.71</text>
+<rect x="419.06" y="699" width="8" height="8" class="x86"/>
+<text x="635" y="704" class="small x86" text-anchor="end">1.41</text>
+<circle cx="450.61" cy="723" r="4.5" class="arm"/>
+<text x="588" y="734" class="small arm" text-anchor="end">2.27</text>
+<rect x="434.41" y="729" width="8" height="8" class="x86"/>
+<text x="635" y="734" class="small x86" text-anchor="end">1.89</text>
+<circle cx="458.26" cy="753" r="4.5" class="arm"/>
+<text x="588" y="764" class="small arm" text-anchor="end">2.51</text>
+<rect x="441.08" y="759" width="8" height="8" class="x86"/>
+<text x="635" y="764" class="small x86" text-anchor="end">2.10</text>
+<circle cx="444.18" cy="783" r="4.5" class="arm"/>
+<text x="588" y="794" class="small arm" text-anchor="end">2.07</text>
+<rect x="427.12" y="789" width="8" height="8" class="x86"/>
+<text x="635" y="794" class="small x86" text-anchor="end">1.66</text>
+<text x="795" y="130" class="num" text-anchor="middle">默认并行 Grid</text>
+<path d="M669 173V803" class="rule"/>
+<text x="669" y="160" class="small" text-anchor="middle">0×</text>
+<path d="M701 173V803" class="zero" stroke-dasharray="4 4"/>
+<text x="701" y="160" class="small" text-anchor="middle">1×</text>
+<path d="M733 173V803" class="rule"/>
+<text x="733" y="160" class="small" text-anchor="middle">2×</text>
+<path d="M765 173V803" class="rule"/>
+<text x="765" y="160" class="small" text-anchor="middle">3×</text>
+<path d="M797 173V803" class="rule"/>
+<text x="797" y="160" class="small" text-anchor="middle">4×</text>
+<path d="M829 173V803" class="rule"/>
+<text x="829" y="160" class="small" text-anchor="middle">5×</text>
+<circle cx="863" cy="154" r="5" class="arm"/>
+<rect x="905" y="149" width="10" height="10" class="x86"/>
+<circle cx="743.30" cy="183" r="4.5" class="arm"/>
+<text x="879" y="194" class="small arm" text-anchor="end">2.32</text>
+<rect x="718.29" y="189" width="8" height="8" class="x86"/>
+<text x="926" y="194" class="small x86" text-anchor="end">1.67</text>
+<circle cx="758.48" cy="213" r="4.5" class="arm"/>
+<text x="879" y="224" class="small arm" text-anchor="end">2.80</text>
+<rect x="719.97" y="219" width="8" height="8" class="x86"/>
+<text x="926" y="224" class="small x86" text-anchor="end">1.72</text>
+<circle cx="750.82" cy="243" r="4.5" class="arm"/>
+<text x="879" y="254" class="small arm" text-anchor="end">2.56</text>
+<rect x="719.62" y="249" width="8" height="8" class="x86"/>
+<text x="926" y="254" class="small x86" text-anchor="end">1.71</text>
+<circle cx="750.81" cy="273" r="4.5" class="arm"/>
+<text x="879" y="284" class="small arm" text-anchor="end">2.56</text>
+<rect x="721.45" y="279" width="8" height="8" class="x86"/>
+<text x="926" y="284" class="small x86" text-anchor="end">1.76</text>
+<circle cx="724.91" cy="303" r="4.5" class="arm"/>
+<text x="879" y="314" class="small arm" text-anchor="end">1.75</text>
+<rect x="701.63" y="309" width="8" height="8" class="x86"/>
+<text x="926" y="314" class="small x86" text-anchor="end">1.14</text>
+<circle cx="724.04" cy="333" r="4.5" class="arm"/>
+<text x="879" y="344" class="small arm" text-anchor="end">1.72</text>
+<rect x="707.50" y="339" width="8" height="8" class="x86"/>
+<text x="926" y="344" class="small x86" text-anchor="end">1.33</text>
+<circle cx="726.99" cy="363" r="4.5" class="arm"/>
+<text x="879" y="374" class="small arm" text-anchor="end">1.81</text>
+<rect x="707.94" y="369" width="8" height="8" class="x86"/>
+<text x="926" y="374" class="small x86" text-anchor="end">1.34</text>
+<circle cx="716.20" cy="393" r="4.5" class="arm"/>
+<text x="879" y="404" class="small arm" text-anchor="end">1.47</text>
+<rect x="706.50" y="399" width="8" height="8" class="x86"/>
+<text x="926" y="404" class="small x86" text-anchor="end">1.30</text>
+<circle cx="721.04" cy="423" r="4.5" class="arm"/>
+<text x="879" y="434" class="small arm" text-anchor="end">1.63</text>
+<rect x="709.72" y="429" width="8" height="8" class="x86"/>
+<text x="926" y="434" class="small x86" text-anchor="end">1.40</text>
+<circle cx="733.55" cy="453" r="4.5" class="arm"/>
+<text x="879" y="464" class="small arm" text-anchor="end">2.02</text>
+<rect x="726.79" y="459" width="8" height="8" class="x86"/>
+<text x="926" y="464" class="small x86" text-anchor="end">1.93</text>
+<circle cx="740.93" cy="483" r="4.5" class="arm"/>
+<text x="879" y="494" class="small arm" text-anchor="end">2.25</text>
+<rect x="721.44" y="489" width="8" height="8" class="x86"/>
+<text x="926" y="494" class="small x86" text-anchor="end">1.76</text>
+<circle cx="746.79" cy="513" r="4.5" class="arm"/>
+<text x="879" y="524" class="small arm" text-anchor="end">2.43</text>
+<rect x="716.12" y="519" width="8" height="8" class="x86"/>
+<text x="926" y="524" class="small x86" text-anchor="end">1.60</text>
+<circle cx="744.28" cy="543" r="4.5" class="arm"/>
+<text x="879" y="554" class="small arm" text-anchor="end">2.35</text>
+<rect x="723.35" y="549" width="8" height="8" class="x86"/>
+<text x="926" y="554" class="small x86" text-anchor="end">1.82</text>
+<circle cx="766.79" cy="573" r="4.5" class="arm"/>
+<text x="879" y="584" class="small arm" text-anchor="end">3.06</text>
+<rect x="719.73" y="579" width="8" height="8" class="x86"/>
+<text x="926" y="584" class="small x86" text-anchor="end">1.71</text>
+<circle cx="767.21" cy="603" r="4.5" class="arm"/>
+<text x="879" y="614" class="small arm" text-anchor="end">3.07</text>
+<rect x="719.62" y="609" width="8" height="8" class="x86"/>
+<text x="926" y="614" class="small x86" text-anchor="end">1.71</text>
+<circle cx="722.24" cy="633" r="4.5" class="arm"/>
+<text x="879" y="644" class="small arm" text-anchor="end">1.66</text>
+<rect x="708.43" y="639" width="8" height="8" class="x86"/>
+<text x="926" y="644" class="small x86" text-anchor="end">1.36</text>
+<circle cx="719.38" cy="663" r="4.5" class="arm"/>
+<text x="879" y="674" class="small arm" text-anchor="end">1.57</text>
+<rect x="706.00" y="669" width="8" height="8" class="x86"/>
+<text x="926" y="674" class="small x86" text-anchor="end">1.28</text>
+<circle cx="716.84" cy="693" r="4.5" class="arm"/>
+<text x="879" y="704" class="small arm" text-anchor="end">1.49</text>
+<rect x="704.91" y="699" width="8" height="8" class="x86"/>
+<text x="926" y="704" class="small x86" text-anchor="end">1.25</text>
+<circle cx="740.40" cy="723" r="4.5" class="arm"/>
+<text x="879" y="734" class="small arm" text-anchor="end">2.23</text>
+<rect x="721.90" y="729" width="8" height="8" class="x86"/>
+<text x="926" y="734" class="small x86" text-anchor="end">1.78</text>
+<circle cx="746.61" cy="753" r="4.5" class="arm"/>
+<text x="879" y="764" class="small arm" text-anchor="end">2.43</text>
+<rect x="729.15" y="759" width="8" height="8" class="x86"/>
+<text x="926" y="764" class="small x86" text-anchor="end">2.00</text>
+<circle cx="733.20" cy="783" r="4.5" class="arm"/>
+<text x="879" y="794" class="small arm" text-anchor="end">2.01</text>
+<rect x="716.04" y="789" width="8" height="8" class="x86"/>
+<text x="926" y="794" class="small x86" text-anchor="end">1.59</text>
+</svg>

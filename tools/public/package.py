@@ -103,22 +103,44 @@ def archive(path, prefix, files, work, *, sdk=False):
     return root
 
 
-def check_avx2(lib, read):
-    # Rust 1.85.0 can leave the target feature off an inner closure. Pixel
-    # checks still pass in that case, but each intrinsic becomes a call.
-    # Check the actual packaged code without depending on offsets or counts
-    # of individual instructions, or requiring an AVX2 host to run them.
-    passes = []
-    for line in read("nm", "-S", "-n", "-C", lib).splitlines():
-        if "de265_simd::x86::inverse_large::pass" in line:
-            start, size = (int(x, 16) for x in line.split()[:2])
-            passes.append((start, start + size))
-    require(len(passes) == 2, "Review AVX2 inverse transform pass symbols for Rust 1.85.0")
-    for start, end in passes:
-        body = read("objdump", "-d", "-C", f"--start-address={start}", f"--stop-address={end}", lib)
-        require("vpmaddwd" in body and not re.search(r"\bcallq?\s+.*::_mm256_", body),
-                "Expected inlined AVX2 operations in both large inverse transforms")
-    print("PASS  Both AVX2 inverse transforms use inlined vector operations", flush=True)
+def check_simd(lib, arch, read):
+    # The SDK has a symbol table and is built with Rust 1.85.0. Inspect the
+    # entire ELF, including outlined closures and monomorphizations in other
+    # crates. A symbol check also catches indirect calls through the GOT.
+    # CPU detection (_xgetbv) is not a vector intrinsic.
+    symbols = read("nm", "-C", "--defined-only", lib)
+    wrapper = (r"core::core_arch::x86(?:_64)?::\S*::_mm\d*_" if arch == "x86_64"
+               else r"core::core_arch::(?:arm_shared|aarch64|arm)::\S*neon::")
+    require("de265_simd::" in symbols, "Missing SIMD symbols in SDK")
+    bad = [line for line in symbols.splitlines() if re.search(wrapper, line)]
+    require(not bad, f"Unexpected out-of-line SIMD intrinsic in SDK: {bad[:3]}")
+
+    # Also require positive evidence per kernel. A stripped library, an
+    # empty disassembly or a shuffle in an unrelated function must not pass.
+    text = read("objdump", "-d", "-C", "--no-show-raw-insn", lib)
+    parts = re.split(r"^[0-9a-f]+ <(.+)>:$", text, flags=re.M)
+    bodies = {}
+    for name, body in zip(parts[1::2], parts[2::2], strict=True):
+        if name.startswith("de265_simd::"):
+            bodies.setdefault(name.removeprefix("de265_simd::"), []).append(body)
+
+    def expect(kernel, op, count=None):
+        blocks = bodies.get(kernel, [])
+        hits = [bool(re.search(r"(?m)^\s*[0-9a-f]+:\s+" + op + r"\s", block)) for block in blocks]
+        require(any(hits) and (count is None or (len(hits) == count and all(hits))),
+                f"Review {kernel}: expected {op} in {count or 'at least one'} function(s)")
+
+    if arch == "x86_64":
+        expect("x86::inverse8::pair", "vpshufb", 2)
+        expect("x86::inverse8::vertical", "vpmaddwd", 1)
+        expect("x86::inverse8::horizontal", "vpmaddwd", 1)
+        expect("x86::inverse_large::pass", "vpmaddwd", 2)
+        expect("motion8::x86::filter", "pshufb")
+        print("PASS  AVX2 8/16/32 inverse transforms and SSE motion shuffle", flush=True)
+    else:
+        expect("neon::dct::inverse", r"(?:smull|smlal)2?")
+        print("PASS  NEON inverse transform vector multiplies", flush=True)
+    print(f"PASS  {arch} SDK has no outlined SIMD intrinsic wrappers", flush=True)
 
 
 def sdk_files(src, sdk, arch, env, source, rust):
@@ -147,8 +169,7 @@ def sdk_files(src, sdk, arch, env, source, rust):
         files[f"toolchain-notices/rust/{name}"] = data
 
     lib = sdk / LIB
-    if arch == "x86_64":
-        check_avx2(lib, read)
+    check_simd(lib, arch, read)
     header = read("readelf", "-h", lib)
     require("ELF64" in header and "little endian" in header and MACHINES[arch] in header,
             "Unexpected ELF architecture")

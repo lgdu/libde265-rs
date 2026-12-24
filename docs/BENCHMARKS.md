@@ -1,12 +1,148 @@
 # HEIC and HIF photo benchmarks
 
-The **v0.1.1 candidate** decoded 21 primary images on each of two Linux machines. We compared it with the [published v0.1.0 SDKs](https://github.com/lgdu/libde265-rs/releases/tag/v0.1.0) and [upstream libde265 v1.1.3](https://github.com/strukturag/libde265/tree/ba62bf4cfb3242f3bf0a45617ff09e35236e4d82). The whole-image test uses unmodified [libheif 1.23.7](https://github.com/strukturag/libheif/releases/tag/v1.23.7).
+The **v0.1.2 candidate** decoded 21 primary images on each of two Linux machines. We compared it with the [published v0.1.1 SDKs](https://github.com/lgdu/libde265-rs/releases/tag/v0.1.1) and [upstream libde265 v1.1.3](https://github.com/strukturag/libde265/tree/ba62bf4cfb3242f3bf0a45617ff09e35236e4d82). Both whole-image modes use unmodified [libheif 1.23.7](https://github.com/strukturag/libheif/releases/tag/v1.23.7).
 
 ## Results with the candidate SDKs
 
-We divided upstream time by candidate time. **1× means equal speed.** The range covers all 21 photo ratios. Peak RSS measures the entire process. A negative change means the candidate used less memory.
+We divided upstream time by candidate time. **1× means equal speed.** A is direct HEVC. C and D decode whole images with serial and default Grid scheduling, respectively. Times are geometric means of per-photo medians across 21 photos. The range covers all 21 photo ratios. Peak RSS measures the entire process. A negative change means the candidate used less memory.
 
-![Relative speed of the v0.1.1 candidate on both hosts for direct and whole-image decoding](benchmarks/speedup.svg)
+![Relative speed of the v0.1.2 candidate on both hosts for Direct HEVC, Serial Grid and Default Grid](benchmarks/speedup.svg)
+
+| Path | CPU | Upstream ms | RC ms | Speed | Range | Upstream MiB | RC MiB | RSS change |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| A | ARM64 | 633.59 | 209.04 | **3.031×** | 2.331–4.424× | 8.36 | 6.23 | −25.54% |
+| A | x86-64 | 310.62 | 143.51 | **2.164×** | 1.890–2.662× | 9.73 | 7.73 | −20.59% |
+| C | ARM64 | 772.14 | 336.89 | **2.292×** | 1.694–3.226× | 60.28 | 60.21 | −0.11% |
+| C | x86-64 | 383.40 | 223.89 | **1.712×** | 1.236–2.096× | 62.12 | 62.28 | +0.26% |
+| D | ARM64 | 452.92 | 215.88 | **2.098×** | 1.475–3.069× | 64.30 | 63.15 | −1.80% |
+| D | x86-64 | 177.73 | 113.93 | **1.560×** | 1.145–2.005× | 66.05 | 65.30 | −1.13% |
+
+For every photo, the candidate finished sooner than upstream in each mode on both hosts. On x86-64, P21 measured 1.890× upstream speed for direct HEVC and 1.595× for Default Grid. The three plots use the same scale. Each photo ID refers to the same file throughout.
+
+![Direct HEVC, Serial Grid and Default Grid speed relative to upstream for the 21 anonymous photos](benchmarks/by-photo.svg)
+
+### Peak process memory
+
+Direct decoding used less peak RSS than upstream for every photo on both hosts. For Serial Grid, peak RSS was lower on 8 of 21 photos on ARM64 and 4 on x86-64. For Default Grid, the counts were 12 and 10. RSS includes the input and libheif's buffers. It cannot isolate decoder allocations.
+
+![Whole-process peak RSS change for direct and whole-image decoding](benchmarks/peak-rss.svg)
+
+## What the three modes measure
+
+- **A · Direct HEVC** passes complete, pre-extracted NAL units to libde265 on the calling thread with zero workers. An outer `de265_init` reference spans the photo. Tiles run one after another. The timer includes creating, draining and freeing each tile decoder. It excludes the container, orientation, assembly and color conversion. This client does not link libheif.
+- **C · Serial Grid** calls `heif_context_set_max_decoding_threads(ctx, 0)` to disable libheif's outer tile parallelism. It decodes and assembles one tile at a time. The plugin still requests one libde265 worker per coded image.
+- **D · Default Grid** leaves libheif's default limit of four concurrent tile tasks unchanged. The plugin requests the same one worker per coded image. This limit does not cap the total number of OS threads. P10 is a single coded image, so there is no tile parallelism for that photo.
+
+C and D both start with the entire file in memory. The timer includes context creation, parsing, primary-image selection, decoding, assembly, transformations, layout checks and cleanup at native chroma and bit depth. It excludes file I/O, global initialization, pixel verification and RGB export. Comparing A with C also changes the client and worker policy, so their difference cannot isolate the cost of container parsing.
+
+### How Grid scheduling affects elapsed time
+
+The speed chart compares **libraries within a mode**. The table below compares **modes within a library**, using the same 21 inputs. C and D used the same binaries on each host in separate batches. Each batch interleaved the three libraries. Read C/D as the ratio of wall times. A value above 1× means Default Grid finished sooner. The count shows how often that happened.
+
+| CPU | Library | C wall ms | D wall ms | C/D | D faster | C CPU ms | D CPU ms |
+|---|---|---:|---:|---:|---:|---:|---:|
+| ARM64 | v1.1.3 | 772.14 | 452.92 | 1.705× | 21/21 | 776.82 | 779.13 |
+| ARM64 | v0.1.1 | 336.83 | 215.74 | 1.561× | 21/21 | 337.29 | 341.78 |
+| ARM64 | v0.1.2 | 336.89 | 215.88 | 1.561× | 21/21 | 337.58 | 341.81 |
+| x86-64 | v1.1.3 | 383.40 | 177.73 | 2.157× | 20/21 | 391.59 | 501.76 |
+| x86-64 | v0.1.1 | 264.84 | 126.61 | 2.092× | 20/21 | 265.45 | 336.35 |
+| x86-64 | v0.1.2 | 223.89 | 113.93 | 1.965× | 20/21 | 224.48 | 296.37 |
+
+All 20 tiled images finished sooner with Default Grid for each library on both machines. P10 has no Grid. For the candidate it took 1,155.42 ms in C and 1,170.39 ms in D on x86-64, and 1,563.11 ms and 1,560.29 ms respectively on ARM64. Timing differences on that file cannot reflect tile parallelism.
+
+Wall time is how long the caller waits. Process CPU time adds up work across threads. For example, on x86-64 the candidate's elapsed time fell from 223.89 ms to 113.93 ms with parallel tiles, while process CPU time rose from 224.48 ms to 296.37 ms. This overlap can bring whole-image wall time below serial Direct HEVC (143.51 ms). On ARM64, Default Grid still took 215.88 ms versus 209.04 ms for Direct HEVC.
+
+## Comparison with v0.1.1
+
+On Rust 1.85.0, closures in the x86-64 SDK could call out to small vector helpers inside hot loops. The candidate gives the 8×8 inverse transform helpers explicit AVX2 target features and keeps byte shuffles in the motion filter's own target-feature function. In the packaged library, the number of static calls to SIMD intrinsics fell from 67 in the 8×8 transform and one in motion filtering to zero. These counts describe machine code. They do not measure how often each kernel runs.
+
+| Path | CPU | v0.1.1 ms | RC ms | Speed change | Faster | CPU time change |
+|---|---|---:|---:|---:|---:|---:|
+| A | ARM64 | 208.98 | 209.04 | −0.03% | 9/21 | +0.04% |
+| A | x86-64 | 181.28 | 143.51 | +26.32% | 20/21 | −20.84% |
+| C | ARM64 | 336.83 | 336.89 | −0.02% | 11/21 | +0.09% |
+| C | x86-64 | 264.84 | 223.89 | +18.29% | 20/21 | −15.43% |
+| D | ARM64 | 215.74 | 215.88 | −0.06% | 11/21 | +0.01% |
+| D | x86-64 | 126.61 | 113.93 | +11.13% | 21/21 | −11.89% |
+
+Speed change is the published v0.1.1 wall time divided by candidate wall time minus one. “Faster” counts photos with lower candidate medians. CPU time change uses candidate CPU time divided by v0.1.1 CPU time minus one.
+
+### Independent checks
+
+For P21, a 54-tile image, x86-64 direct decode time fell from 269.93 ms with v0.1.1 to 128.63 ms with the candidate. Upstream took 243.12 ms. We repeated A and D in six interleaved orders for each selected photo below. This earlier recheck did not cover C. The [288 additional timings](benchmarks/v0.1.2-recheck.csv) are separate from the initial results.
+
+| Path | CPU | Photo | Initial vs upstream | Initial vs v0.1.1 | Repeat vs upstream | Repeat vs v0.1.1 |
+|---|---|---|---:|---:|---:|---:|
+| A | ARM64 | P01 | 2.853× | +0.19% | 2.854× | −0.26% |
+| A | ARM64 | P02 | 3.407× | −1.04% | 3.457× | 0.00% |
+| A | ARM64 | P04 | 3.470× | −0.09% | 3.468× | −0.08% |
+| A | ARM64 | P05 | 4.424× | +0.17% | 4.473× | +1.31% |
+| A | ARM64 | P12 | 3.233× | −0.12% | 3.248× | +0.70% |
+| A | ARM64 | P13 | 2.998× | +0.10% | 3.002× | +0.23% |
+| A | ARM64 | P14 | 3.744× | −0.04% | 3.733× | +0.17% |
+| A | x86-64 | P21 | 1.890× | +109.85% | 1.913× | +112.14% |
+| D | ARM64 | P01 | 2.322× | +0.47% | 2.372× | −0.34% |
+| D | ARM64 | P02 | 2.796× | +0.49% | 2.762× | +1.04% |
+| D | ARM64 | P04 | 2.556× | −0.23% | 2.502× | −1.71% |
+| D | ARM64 | P05 | 1.747× | −0.20% | 1.743× | −0.98% |
+| D | ARM64 | P12 | 2.431× | +1.27% | 2.407× | +0.76% |
+| D | ARM64 | P13 | 2.353× | −1.82% | 2.347× | +1.16% |
+| D | ARM64 | P14 | 3.056× | −1.61% | 3.043× | −2.31% |
+| D | x86-64 | P21 | 1.595× | +60.30% | 1.602× | +59.47% |
+
+P21 was faster in both batches. Direct decoding on x86-64 reached 1.890× and 1.913× upstream speed. Default Grid reached 1.595× and 1.602×. P05 was the only x86-64 direct case below v0.1.1, by 0.14%. All x86-64 Default Grid medians improved over v0.1.1.
+
+On ARM64, we included photos with a drop above 1% in either the initial measurements or an earlier trial. P14 remained slower than v0.1.1 with Default Grid (−1.61% and −2.31%). Direct decoding changed by less than 0.2% in both batches. Whole-process CPU time increased by 0.75% and 1.40%. The timings do not isolate the cause. P04 lost 1.71% in the repeat after a 0.23% drop initially. The P02 direct and P13 whole-image drops did not repeat. The aggregate ARM64 changes were below 0.1% for A and D.
+
+### Serial Grid recheck
+
+On x86-64, P05 was the only Serial Grid photo slower than v0.1.1 (−0.01%). On ARM64, two photos fell more than 1% below v0.1.1. We repeated each of those in all six library orders. The [36 recheck timings](benchmarks/v0.1.2-serial-recheck.csv) remain separate from the charts.
+
+| Path | CPU | Photo | Initial vs upstream | Initial vs v0.1.1 | Repeat vs upstream | Repeat vs v0.1.1 |
+|---|---|---|---:|---:|---:|---:|
+| C | ARM64 | P03 | 2.793× | −1.20% | 2.817× | +0.04% |
+| C | ARM64 | P20 | 2.508× | −1.01% | 2.559× | +0.12% |
+
+Neither slowdown repeated. Both photos were within 0.2% of v0.1.1 in the second batch.
+
+## Inputs and verification
+
+- The fixed set contains 18 eight-bit and three ten-bit primary images from phones, tablets and cameras. Twenty are HEIF grids and one is a single coded image. The study excludes thumbnails, gain maps, video and sustained service throughput.
+- Separate verification runs compared output format, visible byte count and SHA-256 for all three libraries. Both hosts produced matching raw HEVC plane hashes. On each host all three libraries produced identical whole images under both Grid settings. Across hosts, five whole-image hashes differed even with upstream (P07, P08, P10, P16 and P17).
+- P10 has conflicting container and video range flags. On both machines libheif 1.23.7 returned an image and the same NCLX/VUI warning (`2/152`) with all three libraries. The client recorded the warning on every pass without enabling autocorrection. A [client that rejects warnings](COMPATIBILITY.md) would reject this image.
+- The 378 verification runs and 378 lifecycle audits for A, C and D were separate from all timed measurements. The audits checked pictures, worker requests, flushes, context creation and teardown, and thread creation and joins.
+
+## Machines and builds
+
+- Native Linux ARM64 used two Neoverse N1 cores. The x86-64 host reported an AMD EPYC with two cores and four logical CPUs. Each ratio compares libraries on the same machine. These measurements cannot establish a general architecture ranking.
+- Standard Release builds used SIMD without PGO. Both hosts ran the shared library directly from the matching Linux SDK. We checked the release archive and shared object SHA-256 values, loader paths, C ABI version 1.1.3 and libheif backend. The original libraries and each Rust library used the same libheif build on a given host.
+
+Both Rust builds used rustc 1.85.0. We ran the release packaging script natively and extracted the candidate SDKs on the two test hosts. The x86-64 host used GCC 15.2 and GNU ld 2.46, while the published SDK used GCC 13.3 and ld 2.42. Both ARM64 builds used GCC 13.3 and ld 2.42. These results identify specific candidate binaries. The [published archive checksums](https://github.com/lgdu/libde265-rs/releases/download/v0.1.1/SHA256SUMS) apply only to v0.1.1.
+
+| CPU | Build | SHA-256 of `lib/libde265.so.0` |
+|---|---|---|
+| ARM64 | v0.1.2 candidate | `42a3499591b8698805958efbe084467537a9ad8f2f9e03f549c49a950b5c9eee` |
+| x86-64 | v0.1.2 candidate | `06356cc448f1a08aacc2a0acfb04b7178eea6202e0e26c1dd218f927081eea10` |
+| ARM64 | published v0.1.1 | `dbd8d74c8a4b52ca5cb0a6b05705ab64533f1cb694fdd95e94e486e64ef8ee35` |
+| x86-64 | published v0.1.1 | `af458a3b736918446f1a006a2789468a289d91afe2e91ba57c284ba43e46e9ea` |
+
+## Recompute offline
+
+The [A and D batch](benchmarks/v0.1.2.csv) contains 1,512 measurements. The separate [C batch](benchmarks/v0.1.2-serial.csv) adds 756 for a total of 2,268. Independent rechecks stay separate. Each combination of path, machine and photo ran all six possible library orders once, with a fresh process for each measurement and no profiling hooks. P01–P21 identify the same photos across the current and historical data sets.
+
+For each library we took the median of six runs per photo, then computed geometric means with equal weight per photo. All ratios use unrounded values. Each row records wall time and process CPU time in nanoseconds, peak RSS (`VmHWM`) in KiB, and voluntary and involuntary context switches. CPU time includes all threads. Repeating the decodes requires the original photos, which are excluded from this repository.
+
+Run the [analysis script](benchmarks/recompute.py) here with Python 3.8 or later. The commands below print the table rows for all studies, check the reports and both README tables, and regenerate the English and Chinese v0.1.2 candidate charts, respectively.
+
+```sh
+python3 benchmarks/recompute.py
+python3 benchmarks/recompute.py --check
+python3 benchmarks/recompute.py --svg
+```
+
+## Earlier v0.1.1 candidate study
+
+The [previous six-round batch](benchmarks/v0.1.1.csv) measured the v0.1.1 candidate alongside v0.1.0 and upstream. The x86-64 candidate and the subsequently published v0.1.1 library have different digests. The comparison above uses the published library as its baseline.
 
 | Path | CPU | Upstream ms | RC ms | Speed | Range | Upstream MiB | RC MiB | RSS change |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
@@ -15,22 +151,12 @@ We divided upstream time by candidate time. **1× means equal speed.** The range
 | D | ARM64 | 450.88 | 213.70 | **2.110×** | 1.492–3.127× | 64.14 | 63.28 | −1.34% |
 | D | x86-64 | 178.04 | 126.82 | **1.404×** | 0.998–1.744× | 66.01 | 65.26 | −1.14% |
 
-The candidate was faster than upstream on all 21 photos on ARM64 and 20 on x86-64 for each path. On x86-64, P21 measured 0.894× for direct HEVC and 0.998× for whole-image decoding. The latter gap was under 1%. Each marker pair represents one photo on both hosts.
-
-![Whole-image speed relative to upstream for the 21 anonymous photos](benchmarks/by-photo.svg)
-
-### Peak process memory
-
-Direct decoding used less peak RSS than upstream for every photo on both hosts. The corresponding whole-image counts were 12 on ARM64 and 9 on x86-64. The measurement includes resident input and, for whole images, libheif's own buffers. It cannot isolate decoder allocations.
-
-![Whole-process peak RSS change for direct and whole-image decoding](benchmarks/peak-rss.svg)
-
-## What the two paths measure
-
-- **A · Direct HEVC** passes complete, pre-extracted NAL units to libde265 on the calling thread with zero workers. An outer `de265_init` reference spans the photo. The timer includes creating and freeing each tile decoder. It excludes the container, orientation, assembly and color conversion. The direct client does not link libheif.
-- **D · Whole image** starts with the complete file in memory. Unmodified libheif 1.23.7 uses its built-in libde265 backend with the default Grid limit of four tiles and one worker requested per coded image. The timer includes context allocation, parsing, primary-image selection, decoding, assembly, transformations and cleanup at native chroma and bit depth. Reading the file, global initialization, verification and RGB export are outside the timer.
-
-The two paths use different levels of parallelism. Subtracting their times would misstate the cost of container processing.
+| CPU | Build | SHA-256 of `lib/libde265.so.0` |
+|---|---|---|
+| ARM64 | v0.1.1 candidate | `dbd8d74c8a4b52ca5cb0a6b05705ab64533f1cb694fdd95e94e486e64ef8ee35` |
+| x86-64 | v0.1.1 candidate | `42f41578fac944d7d7ee9e4403ed99c1dc9339edff6a3ebe39ff7f0e06ac6550` |
+| ARM64 | v0.1.0 | `e4acc80fcf3490e0eba1354436f7a1b21dd29195ed4dbd9d1caa5d8638cf99c7` |
+| x86-64 | v0.1.0 | `f62b00bec10a54fd80afeec8c26da2d315306ec3b6e0d8f288c4742f5ea58f23` |
 
 ## Comparison with v0.1.0
 
@@ -45,14 +171,14 @@ The candidate moves each 16×16 and 32×32 inverse transform pass into an explic
 
 Speed change is v0.1.0 wall time divided by candidate wall time minus one. “Faster” counts photos with a lower candidate median. CPU time change is candidate CPU time divided by v0.1.0 CPU time minus one. In the initial batch, both x86-64 paths improved on every photo. The aggregate ARM64 differences were under 1%.
 
-### Independent checks
+### Independent checks for v0.1.1
 
 We repeated both paths for the two ARM64 photos with whole-image speed drops above 1% and for the remaining x86-64 photo below upstream. We kept these [108 additional timings](benchmarks/v0.1.1-recheck.csv) separate. Each batch used all six library orders. The table compares speed against upstream and the speed change from the published SDK.
 
 | Path | CPU | Photo | Initial vs upstream | Initial vs v0.1.0 | Repeat vs upstream | Repeat vs v0.1.0 |
 |---|---|---|---:|---:|---:|---:|
 | A | ARM64 | P02 | 3.444× | −0.22% | 3.454× | −0.06% |
-| A | ARM64 | P15 | 3.682× | −0.54% | 3.698× | +0.00% |
+| A | ARM64 | P15 | 3.682× | −0.54% | 3.698× | 0.00% |
 | A | x86-64 | P21 | 0.894× | +1.06% | 0.894× | −0.48% |
 | D | ARM64 | P02 | 2.759× | −3.23% | 2.794× | +1.38% |
 | D | ARM64 | P15 | 2.987× | −1.09% | 2.961× | −1.35% |
@@ -60,44 +186,9 @@ We repeated both paths for the two ARM64 photos with whole-image speed drops abo
 
 The ARM64 P02 whole-image result changed direction. P15 was 1.09% and 1.35% slower than v0.1.0 for whole images, while direct decoding changed by less than 1% in both batches. On x86-64, P21 stayed at 0.894× upstream speed in the direct test. Its small changes against v0.1.0 reversed direction between batches on both paths. The measurements do not isolate the cause of the remaining differences.
 
-## Inputs and verification
-
-- The fixed set contains 18 eight-bit and three ten-bit primary images from phones, tablets and cameras. Twenty are HEIF grids and one is a single coded image. The study excludes thumbnails, gain maps, video and sustained service throughput.
-- Separate verification runs compared output format, visible byte count and SHA-256 for all three libraries. Both hosts produced matching raw HEVC plane hashes. Switching libraries preserved every whole-image output on each host. Across hosts, five whole-image hashes differed even with upstream (P07, P08, P10, P16 and P17).
-- P10 has conflicting container and video range flags. On both machines libheif 1.23.7 returned an image and the same NCLX/VUI warning (`2/152`) with all three libraries. The client recorded the warning on every pass without enabling autocorrection. A [client that rejects warnings](COMPATIBILITY.md) would reject this image.
-- The 252 verification runs and 252 lifecycle audits were separate from all timed measurements. The audits checked pictures, worker requests, flushes, context creation and teardown.
-
-## Machines and builds
-
-- Native Linux ARM64 used two Neoverse N1 cores. The x86-64 host reported an AMD EPYC with two cores and four logical CPUs. Each ratio compares libraries on the same machine. These measurements cannot establish a general architecture ranking.
-- Standard Release builds used SIMD without PGO. Both hosts ran the shared library directly from the matching Linux SDK. We checked the release archive and shared object SHA-256 values, loader paths, C ABI version 1.1.3 and libheif backend. The original libraries and each Rust library used the same libheif build on a given host.
-
-Both Rust builds used rustc 1.85.0. We ran the release packaging script natively and extracted the candidate SDKs on the two test hosts. The x86-64 host used GCC 15.2 and GNU ld 2.46, while the published SDK used GCC 13.3 and ld 2.42. Both ARM64 builds used GCC 13.3 and ld 2.42. These results identify specific candidate binaries. The [published archive checksums](https://github.com/lgdu/libde265-rs/releases/download/v0.1.0/SHA256SUMS) apply only to v0.1.0.
-
-| CPU | Build | SHA-256 of `lib/libde265.so.0` |
-|---|---|---|
-| ARM64 | v0.1.1 candidate | `dbd8d74c8a4b52ca5cb0a6b05705ab64533f1cb694fdd95e94e486e64ef8ee35` |
-| x86-64 | v0.1.1 candidate | `42f41578fac944d7d7ee9e4403ed99c1dc9339edff6a3ebe39ff7f0e06ac6550` |
-| ARM64 | v0.1.0 | `e4acc80fcf3490e0eba1354436f7a1b21dd29195ed4dbd9d1caa5d8638cf99c7` |
-| x86-64 | v0.1.0 | `f62b00bec10a54fd80afeec8c26da2d315306ec3b6e0d8f288c4742f5ea58f23` |
-
-## Recompute offline
-
-The [v0.1.1 CSV](benchmarks/v0.1.1.csv) contains 1,512 measurements. Each combination of path, machine and photo ran all six possible library orders once, with a fresh process for each measurement and no profiling hooks. P01–P21 identify the same photos across the current and historical data sets.
-
-For each library we took the median of six runs per photo, then computed geometric means with equal weight per photo. All ratios use unrounded values. Each row records wall time and process CPU time in nanoseconds, peak RSS (`VmHWM`) in KiB, and voluntary and involuntary context switches. CPU time includes all threads. Repeating the decodes requires the original photos, which are excluded from this repository.
-
-Run the [analysis script](benchmarks/recompute.py) here with Python 3.8 or later. The commands below print the table rows for all studies, check the reports and both README tables, and regenerate the v0.1.1 candidate charts, respectively.
-
-```sh
-python3 benchmarks/recompute.py
-python3 benchmarks/recompute.py --check
-python3 benchmarks/recompute.py --svg
-```
-
 ## Published v0.1.0 study
 
-The [previous six-round run](benchmarks/v0.1.0.csv) used libheif 1.23.7 and the same inputs. It compared the shipped v0.1.0 SDKs with upstream and an earlier Rust build. Use the [current comparison](#comparison-with-v010) for paired results from the candidate run.
+The [previous six-round run](benchmarks/v0.1.0.csv) used libheif 1.23.7 and the same inputs. It compared the shipped v0.1.0 SDKs with upstream and an earlier Rust build. Use the [v0.1.1 comparison](#comparison-with-v010) for paired results from the candidate run.
 
 | Path | CPU | Upstream ms | SDK ms | Speed | Range | Upstream MiB | SDK MiB | RSS change |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
@@ -139,7 +230,7 @@ The 54 recheck timings are excluded from the 21-photo results and charts. The th
 
 ## Historical study
 
-The [archived charts](https://github.com/lgdu/libde265-rs/blob/973aebe08653ae8a1f3fb5bbc7325aca92b6e288/docs/BENCHMARKS.md), [original rounds](benchmarks/rounds.csv) and [independent retests](benchmarks/rechecks.csv) below refer to `86302fb` with libheif 1.18.0. The v0.1.1 candidate charts above exclude these measurements.
+The [archived charts](https://github.com/lgdu/libde265-rs/blob/973aebe08653ae8a1f3fb5bbc7325aca92b6e288/docs/BENCHMARKS.md), [original rounds](benchmarks/rounds.csv) and [independent retests](benchmarks/rechecks.csv) below refer to `86302fb` with libheif 1.18.0. The v0.1.2 candidate charts above exclude these measurements.
 
 ### What each path measured
 

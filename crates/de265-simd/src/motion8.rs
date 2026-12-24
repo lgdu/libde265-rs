@@ -181,6 +181,18 @@ mod packed {
 
     // Each eight-sample window is wholly contained in a row. Overlap
     // the last vector for width 12. Width four has its own short accesses.
+    // Keep the body in the x86 target-feature function. A callback here can
+    // lose SSSE3 on Rust 1.85 and call a helper for every byte shuffle.
+    #[cfg(target_arch = "x86_64")]
+    #[inline(always)]
+    pub(super) fn columns(w: usize) -> impl Iterator<Item = usize> {
+        let last = w.saturating_sub(8);
+        (0..last).step_by(8).chain(std::iter::once(last))
+    }
+
+    // On AArch64 the callback inlines. Keep the simple increment and
+    // single tail there: a chained iterator slows down the NEON filters.
+    #[cfg(target_arch = "aarch64")]
     #[inline(always)]
     pub(super) fn columns(w: usize, mut f: impl FnMut(usize)) {
         let last = w.saturating_sub(8);
@@ -819,7 +831,7 @@ mod x86 {
             });
             for (y, row) in first.chunks_exact_mut(w).enumerate() {
                 let base = pixels.as_ptr().add(y.wrapping_mul(stride));
-                columns(w, |x| {
+                for x in columns(w) {
                     let read = |i| {
                         let p = base.add(x.wrapping_add(i));
                         if w == 4 {
@@ -890,7 +902,7 @@ mod x86 {
                     } else {
                         _mm_storeu_si128(p, v)
                     }
-                });
+                }
             }
             if !both {
                 return;
@@ -902,7 +914,7 @@ mod x86 {
             // The second pass crosses row boundaries in packed storage.
             // Tail overlap is valid even for a single four-sample row.
             let short = out.len() == 4;
-            columns(out.len(), |i| {
+            for i in columns(out.len()) {
                 let read = |j: usize| {
                     let p = tmp.as_ptr().add(i.wrapping_add(j.wrapping_mul(w))).cast();
                     if short {
@@ -925,7 +937,7 @@ mod x86 {
                 } else {
                     _mm_storeu_si128(p, v)
                 }
-            });
+            }
         }
     }
 
@@ -951,7 +963,7 @@ mod x86 {
             let shift = _mm_cvtsi32_si128(i32::from(block.shift));
             let scale = |v| _mm_sra_epi32(_mm_add_epi32(_mm_madd_epi16(v, weights), bias), shift);
             for y in 0..h {
-                columns(w, |x| {
+                for x in columns(w) {
                     let read = |p: &[i16]| {
                         let src = p.as_ptr().add(y.wrapping_mul(w).wrapping_add(x)).cast();
                         if w == 4 {
@@ -1001,7 +1013,7 @@ mod x86 {
                         } else {
                             _mm_storeu_si128(p, words)
                         }
-                        return;
+                        continue;
                     }
                     let bytes = _mm_packus_epi16(value, value);
                     let p = dst
@@ -1013,7 +1025,7 @@ mod x86 {
                     } else {
                         _mm_storel_epi64(p.cast(), bytes)
                     }
-                });
+                }
             }
         }
     }

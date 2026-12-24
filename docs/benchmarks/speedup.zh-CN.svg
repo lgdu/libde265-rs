@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 463" width="960" height="463" role="img" aria-labelledby="title desc">
+<!-- SPDX-License-Identifier: LGPL-3.0-or-later -->
+<title id="title">解码速度与单张耗时</title>
+<desc id="desc">每条柱形表示相同模式下相对上游的速度。虚线为上游基准 1×。</desc>
+<style>
+text{font:19px system-ui,sans-serif;fill:#182b3b;font-variant-numeric:tabular-nums}
+.bg{fill:#f6f8fa}.rule{stroke:#d0dae3}.zero{stroke:#586879;stroke-width:2}
+.cut{stroke:#fff;stroke-width:2}
+.title{font-weight:700;font-size:24px}.num{font-weight:700;font-size:21px}
+.small{font-size:16px;fill:#4d6074}.meta{font-size:17px;fill:#4d6074}
+.arm{fill:#007968}.x86{fill:#435dc2}.more{fill:#ad481c}
+@media (prefers-color-scheme:dark){
+text{fill:#edf2f8}.bg{fill:#161b22}.rule{stroke:#364555}.zero{stroke:#b1bdd0}
+.small,.meta{fill:#b5c3d5}.arm{fill:#49d3b8}.x86{fill:#96acff}.more{fill:#ffad7b}
+}</style>
+<rect width="960" height="463" rx="14" class="bg"/>
+<text x="26" y="40" class="title" text-anchor="start">解码速度与单张耗时</text>
+<text x="934" y="39" class="meta" text-anchor="end">21 张主图   ·   v0.1.2 候选版对比 libde265 v1.1.3</text>
+<path d="M26 60H934 M26 137H934 M26 227H934 M26 317H934 M26 407H934 M595 76V392" class="rule"/>
+<text x="26" y="94" class="num" text-anchor="start">解码模式</text>
+<text x="26" y="121" class="small" text-anchor="start">1× 表示持平</text>
+<text x="26" y="441" class="meta" text-anchor="start">逐图取六轮中位数，再算几何平均</text>
+<text x="934" y="441" class="meta" text-anchor="end">实际耗时 · 上游 → 候选版（ms）</text>
+<text x="26" y="178" class="num" text-anchor="start">纯 HEVC</text>
+<text x="26" y="206" class="meta" text-anchor="start">0 工作线程，逐块解码</text>
+<text x="26" y="268" class="num" text-anchor="start">串行 Grid</text>
+<text x="26" y="296" class="meta" text-anchor="start">libheif 逐块解码整图</text>
+<text x="26" y="358" class="num" text-anchor="start">默认并行 Grid</text>
+<text x="26" y="386" class="meta" text-anchor="start">libheif 最多 4 块并行</text>
+<text x="252" y="93" class="num arm" text-anchor="start">ARM64</text>
+<text x="566" y="93" class="meta" text-anchor="end">加速比</text>
+<text x="252" y="121" class="small" text-anchor="middle">0×</text>
+<path d="M252 139v47 M252 229v47 M252 319v47" class="rule"/>
+<text x="322" y="121" class="small" text-anchor="middle">1×</text>
+<text x="392" y="121" class="small" text-anchor="middle">2×</text>
+<path d="M392 139v47 M392 229v47 M392 319v47" class="rule"/>
+<text x="462" y="121" class="small" text-anchor="middle">3×</text>
+<path d="M462 139v47 M462 229v47 M462 319v47" class="rule"/>
+<path d="M322 139v47 M322 229v47 M322 319v47" class="zero" stroke-dasharray="4 4"/>
+<rect x="252.00" y="158" width="212.17" height="22" rx="3" class="arm"/>
+<text x="566" y="176" class="num arm" text-anchor="end">3.031×</text>
+<text x="566" y="207" class="meta" text-anchor="end">633.59 → 209.04</text>
+<path d="M322 158v22" class="cut" stroke-dasharray="4 4"/>
+<rect x="252.00" y="248" width="160.44" height="22" rx="3" class="arm"/>
+<text x="566" y="266" class="num arm" text-anchor="end">2.292×</text>
+<text x="566" y="297" class="meta" text-anchor="end">772.14 → 336.89</text>
+<path d="M322 248v22" class="cut" stroke-dasharray="4 4"/>
+<rect x="252.00" y="338" width="146.86" height="22" rx="3" class="arm"/>
+<text x="566" y="356" class="num arm" text-anchor="end">2.098×</text>
+<text x="566" y="387" class="meta" text-anchor="end">452.92 → 215.88</text>
+<path d="M322 338v22" class="cut" stroke-dasharray="4 4"/>
+<text x="620" y="93" class="num x86" text-anchor="start">x86-64</text>
+<text x="934" y="93" class="meta" text-anchor="end">加速比</text>
+<text x="620" y="121" class="small" text-anchor="middle">0×</text>
+<path d="M620 139v47 M620 229v47 M620 319v47" class="rule"/>
+<text x="690" y="121" class="small" text-anchor="middle">1×</text>
+<text x="760" y="121" class="small" text-anchor="middle">2×</text>
+<path d="M760 139v47 M760 229v47 M760 319v47" class="rule"/>
+<text x="830" y="121" class="small" text-anchor="middle">3×</text>
+<path d="M830 139v47 M830 229v47 M830 319v47" class="rule"/>
+<path d="M690 139v47 M690 229v47 M690 319v47" class="zero" stroke-dasharray="4 4"/>
+<rect x="620.00" y="158" width="151.51" height="22" rx="3" class="x86"/>
+<text x="934" y="176" class="num x86" text-anchor="end">2.164×</text>
+<text x="934" y="207" class="meta" text-anchor="end">310.62 → 143.51</text>
+<path d="M690 158v22" class="cut" stroke-dasharray="4 4"/>
+<rect x="620.00" y="248" width="119.87" height="22" rx="3" class="x86"/>
+<text x="934" y="266" class="num x86" text-anchor="end">1.712×</text>
+<text x="934" y="297" class="meta" text-anchor="end">383.40 → 223.89</text>
+<path d="M690 248v22" class="cut" stroke-dasharray="4 4"/>
+<rect x="620.00" y="338" width="109.20" height="22" rx="3" class="x86"/>
+<text x="934" y="356" class="num x86" text-anchor="end">1.560×</text>
+<text x="934" y="387" class="meta" text-anchor="end">177.73 → 113.93</text>
+<path d="M690 338v22" class="cut" stroke-dasharray="4 4"/>
+</svg>
